@@ -1,10 +1,6 @@
 
 'use strict';
 
-/* =========================================================
-   MAWEGO BOOKSHOP - API CONFIGURATION
-   ========================================================= */
-
 const API = {
 
   base: (
@@ -15,10 +11,6 @@ const API = {
     : 'https://mawegobookbackend.onrender.com/api',
 
   timeout: 20000,
-
-  /* =======================================================
-     AUTHENTICATION STORAGE
-     ======================================================= */
 
   getToken() {
     try {
@@ -110,10 +102,6 @@ const API = {
     return !!this.getToken();
   },
 
-  /* =======================================================
-     ERROR HANDLING
-     ======================================================= */
-
   createError(message, status = 0, data = null) {
     const error = new Error(message);
 
@@ -156,10 +144,6 @@ const API = {
 
     throw this._buildResponseError(response, data);
   },
-
-  /* =======================================================
-     TOKEN REFRESH
-     ======================================================= */
 
   _refreshPromise: null,
 
@@ -263,10 +247,6 @@ const API = {
 
     return this._refreshPromise;
   },
-
-  /* =======================================================
-     MAIN REQUEST HANDLER
-     ======================================================= */
 
   async request(path, options = {}) {
 
@@ -409,10 +389,6 @@ const API = {
 
     }
 
-    /* =====================================================
-       RESPONSE PARSING
-       ===================================================== */
-
     let data = null;
 
     try {
@@ -432,10 +408,6 @@ const API = {
         response.status
       );
     }
-
-    /* =====================================================
-       AUTOMATIC TOKEN REFRESH
-       ===================================================== */
 
     if (!response.ok && response.status === 401 && token) {
 
@@ -503,10 +475,6 @@ const API = {
     return data;
   },
 
-  /* =======================================================
-     HTTP METHODS
-     ======================================================= */
-
   get(path, options = {}) {
     return this.request(path, {
       ...options,
@@ -545,10 +513,6 @@ const API = {
     });
   },
 
-  /* =======================================================
-     LOGOUT
-     ======================================================= */
-
   async logout() {
     const refreshToken = this.getRefreshToken();
 
@@ -581,10 +545,6 @@ const API = {
       });
   },
 
-  /* =======================================================
-     PUBLIC PRODUCTS
-     ======================================================= */
-
   categories() {
     return this.get('/categories');
   },
@@ -606,10 +566,6 @@ const API = {
   settings() {
     return this.get('/settings');
   },
-
-  /* =======================================================
-     AUTHENTICATION
-     ======================================================= */
 
   async login(email, password) {
     const data = await this.post('/auth/login', {
@@ -664,10 +620,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     STAFF
-     ======================================================= */
-
   adminStaff() {
     return this.get('/auth/staff');
   },
@@ -682,10 +634,6 @@ const API = {
       body
     );
   },
-
-  /* =======================================================
-     CUSTOMER ORDERS
-     ======================================================= */
 
   createOrder(payload) {
     return this.post('/orders', payload);
@@ -715,10 +663,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     PAYMENTS
-     ======================================================= */
-
   mpesaStk(orderId, phone) {
     return this.post('/payments/mpesa/stk', {
       order_id: orderId,
@@ -731,10 +675,6 @@ const API = {
       order_id: orderId
     });
   },
-
-  /* =======================================================
-     RECEIPTS
-     ======================================================= */
 
   receiptByOrderId(orderId) {
     return this.get(
@@ -753,10 +693,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     PROMOTIONS
-     ======================================================= */
-
   validatePromo(code, subtotal) {
     return this.post('/promos/validate', {
       code,
@@ -771,10 +707,6 @@ const API = {
   adminCreatePromo(body) {
     return this.post('/admin/promos', body);
   },
-
-  /* =======================================================
-     NOTIFICATIONS
-     ======================================================= */
 
   notifications(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -807,17 +739,9 @@ const API = {
     return this.del('/notifications/clear-all');
   },
 
-  /* =======================================================
-     ADMIN DASHBOARD
-     ======================================================= */
-
   adminDashboard() {
     return this.get('/admin/dashboard');
   },
-
-  /* =======================================================
-     ADMIN PRODUCTS
-     ======================================================= */
 
   adminProducts(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -863,10 +787,6 @@ const API = {
     });
   },
 
-  /* =======================================================
-     ADMIN ORDERS
-     ======================================================= */
-
   adminOrders(params = {}) {
     const q = new URLSearchParams(params).toString();
 
@@ -895,10 +815,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     REPORTS
-     ======================================================= */
-
   adminSalesReport(from, to) {
     return this.get(
       `/admin/reports/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
@@ -915,10 +831,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     SUPPLIERS
-     ======================================================= */
-
   adminSuppliers() {
     return this.get('/admin/suppliers');
   },
@@ -934,10 +846,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     PURCHASE ORDERS
-     ======================================================= */
-
   adminPurchaseOrders() {
     return this.get('/admin/purchase-orders');
   },
@@ -952,10 +860,6 @@ const API = {
       {}
     );
   },
-
-  /* =======================================================
-     EXPENSES
-     ======================================================= */
 
   adminExpenses(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -986,10 +890,6 @@ const API = {
     );
   },
 
-  /* =======================================================
-     NEWSLETTER
-     ======================================================= */
-
   adminNewsletterStats() {
     return this.get('/newsletter/admin/stats');
   },
@@ -1019,29 +919,26 @@ const API = {
   },
 
   adminSendNewsletterCampaign(id) {
-    if (!id) {
-      return Promise.reject(
-        this.createError(
-          'A campaign ID is required to send a newsletter.'
-        )
-      );
-    }
+   const campaignId = String(id ?? '').trim();
 
-    return this.post(
-      `/newsletter/admin/campaigns/${encodeURIComponent(id)}/send`,
-      {}
+   if (!campaignId || campaignId === 'undefined' || campaignId === 'null') {
+    return Promise.reject(
+      this.createError(
+        'Campaign ID is missing. Please refresh the campaigns list.'
+      )
     );
+   }
+
+   return this.post(
+    `/newsletter/admin/campaigns/${encodeURIComponent(campaignId)}/send`,
+    {}
+   );
   },
 
-  // Compatibility method: now requires a campaign ID.
   adminSendCampaign(campaignId) {
-    return this.adminSendNewsletterCampaign(campaignId);
+   return this.adminSendNewsletterCampaign(campaignId);
   },
-
-  /* =======================================================
-     LOYALTY POINTS
-     ======================================================= */
-
+  
   pointsBalance() {
     return this.get('/points/balance');
   },
@@ -1053,11 +950,6 @@ const API = {
 };
 
 window.API = API;
-
-
-/* =========================================================
-   MAWEGO BOOKSHOP - CART SYSTEM
-   ========================================================= */
 
 const Cart = {
 
@@ -1385,11 +1277,6 @@ const Cart = {
 
 window.Cart = Cart;
 
-
-/* =========================================================
-   UTILITY FUNCTIONS
-   ========================================================= */
-
 function formatKes(amount) {
   const value = Number(amount);
 
@@ -1414,11 +1301,6 @@ function escapeHtml(value) {
 window.formatKes = formatKes;
 window.escapeHtml = escapeHtml;
 
-
-/* =========================================================
-   CROSS-TAB CART SYNCHRONIZATION
-   ========================================================= */
-
 window.addEventListener('storage', event => {
   if (event.key !== Cart.key) return;
 
@@ -1434,11 +1316,6 @@ window.addEventListener('storage', event => {
     })
   );
 });
-
-
-/* =========================================================
-   INITIALIZATION
-   ========================================================= */
 
 function initializeMawegoCart() {
   Cart.updateBadge();

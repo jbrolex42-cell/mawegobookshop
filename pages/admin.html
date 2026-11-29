@@ -1726,11 +1726,16 @@ const normSub = (s, i) => {
     date: s.created_at || s.subscribed_at || s.createdAt || s.date || '', source: s.source || ''
   };
 };
+
 const normCamp = (c, i) => ({
-  ...c, id: c.id ?? i, subject: c.subject || c.name || 'Untitled',
+  ...c,
+  id: c.id ?? c._id ?? c.campaign_id ?? c.campaignId ?? i,
+  subject: c.subject || c.name || 'Untitled',
   html_content: c.html_content || c.content || c.body || c.html || '',
   status: String(c.status || 'draft').toLowerCase(),
-  sent: num(c.sent_count ?? c.recipients ?? c.sent), open: c.open_rate ?? null, click: c.click_rate ?? null,
+  sent: num(c.sent_count ?? c.recipients ?? c.sent),
+  open: c.open_rate ?? null,
+  click: c.click_rate ?? null,
   created: c.created_at || c.createdAt || c.scheduled_at || ''
 });
 
@@ -2116,10 +2121,26 @@ function openCampaignForm(prefill = {}) {
 }
 
 async function sendCampaignNow(c) {
-  const ok = await confirmDialog('Send campaign now?',
-    `“${c.subject}” will be sent to ${subCount().toLocaleString()} active subscribers via Brevo. This cannot be undone.`, 'Send now');
+  const campaignId = c?.id ?? c?._id ?? c?.campaign_id;
+
+  if (!campaignId || !/^[a-f\d]{24}$/i.test(String(campaignId))) {
+    return toast('Invalid campaign ID. Please refresh campaigns and try again.', 'error');
+  }
+
+  const ok = await confirmDialog(
+    'Send campaign now?',
+    `“${c.subject}” will be sent to ${subCount().toLocaleString()} active subscribers via Brevo. This cannot be undone.`,
+    'Send now'
+  );
+
   if (!ok) return;
-  guarded(async () => { await API.adminSendCampaign(c.id); closeModal(); toast('Campaign is being sent'); route(); });
+
+  guarded(async () => {
+    await API.adminSendCampaign(String(campaignId));
+    closeModal();
+    toast('Campaign is being sent');
+    route();
+  });
 }
 
 const VIEWS = {
