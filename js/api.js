@@ -1,3 +1,10 @@
+
+'use strict';
+
+/* =========================================================
+   MAWEGO BOOKSHOP - API CONFIGURATION
+   ========================================================= */
+
 const API = {
 
   base: (
@@ -9,7 +16,9 @@ const API = {
 
   timeout: 20000,
 
-  /* ================= AUTHENTICATION ================= */
+  /* =======================================================
+     AUTHENTICATION STORAGE
+     ======================================================= */
 
   getToken() {
     try {
@@ -27,17 +36,26 @@ const API = {
     }
   },
 
-  /**
-   * Stores the refresh token returned by login/register.
-   * (The access token and user are still saved by your existing setAuth() calls.)
-   */
-  storeRefreshToken(data) {
-    if (!data || typeof data !== 'object' || !data.refresh_token) {
-      return;
+  getUser() {
+    try {
+      return JSON.parse(
+        localStorage.getItem('mb_user') || 'null'
+      );
+    } catch {
+      return null;
     }
+  },
+
+  storeRefreshToken(data) {
+    if (!data || typeof data !== 'object') return;
+
+    if (!data.refresh_token) return;
 
     try {
-      localStorage.setItem('mb_refresh', data.refresh_token);
+      localStorage.setItem(
+        'mb_refresh',
+        data.refresh_token
+      );
     } catch (error) {
       console.error('Refresh token storage error:', error);
     }
@@ -51,15 +69,24 @@ const API = {
 
     try {
       localStorage.setItem('mb_token', token);
-      localStorage.setItem('mb_user', JSON.stringify(user || null));
 
-      window.dispatchEvent(new CustomEvent('auth:changed', {
-        detail: { user: user || null }
-      }));
+      localStorage.setItem(
+        'mb_user',
+        JSON.stringify(user || null)
+      );
+
+      window.dispatchEvent(
+        new CustomEvent('auth:changed', {
+          detail: { user: user || null }
+        })
+      );
 
     } catch (error) {
       console.error('Authentication storage error:', error);
-      throw new Error('Unable to save your login session.');
+
+      throw new Error(
+        'Unable to save your login session.'
+      );
     }
   },
 
@@ -72,34 +99,71 @@ const API = {
       console.error('Authentication cleanup error:', error);
     }
 
-    window.dispatchEvent(new CustomEvent('auth:changed', {
-      detail: { user: null }
-    }));
-  },
-
-  getUser() {
-    try {
-      return JSON.parse(
-        localStorage.getItem('mb_user') || 'null'
-      );
-    } catch {
-      return null;
-    }
+    window.dispatchEvent(
+      new CustomEvent('auth:changed', {
+        detail: { user: null }
+      })
+    );
   },
 
   isAuthenticated() {
     return !!this.getToken();
   },
 
-  /* ================= TOKEN REFRESH ================= */
+  /* =======================================================
+     ERROR HANDLING
+     ======================================================= */
+
+  createError(message, status = 0, data = null) {
+    const error = new Error(message);
+
+    error.status = status;
+    error.data = data;
+
+    return error;
+  },
+
+  _buildResponseError(response, data) {
+    const message =
+      (
+        data &&
+        typeof data === 'object' &&
+        (data.error || data.message)
+      ) ||
+      (
+        typeof data === 'string'
+          ? data
+          : `Request failed (${response.status})`
+      );
+
+    const error = this.createError(
+      message,
+      response.status,
+      data
+    );
+
+    error.response = response;
+
+    return error;
+  },
+
+  _failAuthentication(response, data) {
+    this.clearAuth();
+
+    window.dispatchEvent(
+      new CustomEvent('auth:expired')
+    );
+
+    throw this._buildResponseError(response, data);
+  },
+
+  /* =======================================================
+     TOKEN REFRESH
+     ======================================================= */
 
   _refreshPromise: null,
 
-  /**
-   * Exchanges the refresh token for a new access token and a new refresh token.
-   * Concurrent callers share a single request.
-   */
-  refreshAccessToken() {
+  async refreshAccessToken() {
     if (this._refreshPromise) {
       return this._refreshPromise;
     }
@@ -107,67 +171,86 @@ const API = {
     const refreshToken = this.getRefreshToken();
 
     if (!refreshToken) {
-      return Promise.reject(
-        this.createError('No refresh token available.', 401)
+      throw this.createError(
+        'No refresh token available.',
+        401
       );
     }
 
     const run = async () => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeout);
+
+      const timer = setTimeout(
+        () => controller.abort(),
+        this.timeout
+      );
 
       try {
         const response = await fetch(
-          this.base.replace(/\/+$/, '') + '/auth/refresh',
+          `${this.base.replace(/\/+$/, '')}/auth/refresh`,
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json'
             },
-            body: JSON.stringify({ refresh_token: refreshToken }),
+            body: JSON.stringify({
+              refresh_token: refreshToken
+            }),
             signal: controller.signal
           }
         );
 
+        const responseText = await response.text();
+
         let data = null;
 
-        try {
-          data = await response.json();
-        } catch {
-          data = null;
+        if (responseText) {
+          try {
+            data = JSON.parse(responseText);
+          } catch {
+            data = null;
+          }
         }
 
         if (!response.ok || !data || !data.token) {
           throw this.createError(
-            (data && data.error) || 'Session refresh failed.',
+            data?.error ||
+            data?.message ||
+            'Session refresh failed.',
             response.status,
             data
           );
         }
 
-        try {
-          localStorage.setItem('mb_token', data.token);
+        localStorage.setItem(
+          'mb_token',
+          data.token
+        );
 
-          if (data.refresh_token) {
-            localStorage.setItem('mb_refresh', data.refresh_token);
-          }
-        } catch (error) {
-          console.error('Token storage error:', error);
+        if (data.refresh_token) {
+          localStorage.setItem(
+            'mb_refresh',
+            data.refresh_token
+          );
         }
 
         return data.token;
 
       } catch (error) {
         if (error.name === 'AbortError') {
-          throw this.createError('Session refresh timed out.');
+          throw this.createError(
+            'Session refresh timed out.'
+          );
         }
 
-        if (error.status === undefined) {
-          throw this.createError('Unable to refresh your session.');
+        if (error.status !== undefined) {
+          throw error;
         }
 
-        throw error;
+        throw this.createError(
+          'Unable to refresh your session.'
+        );
 
       } finally {
         clearTimeout(timer);
@@ -181,42 +264,9 @@ const API = {
     return this._refreshPromise;
   },
 
-  /**
-   * Ends the session on the server, then clears local data.
-   * Use this instead of clearAuth() for the Logout button.
-   */
-  async logout() {
-    const refreshToken = this.getRefreshToken();
-
-    try {
-      if (this.getToken() || refreshToken) {
-        await this.request('/auth/logout', {
-          method: 'POST',
-          body: refreshToken ? { refresh_token: refreshToken } : {},
-          timeoutMs: 8000,
-          _retried: true
-        });
-      }
-    } catch (error) {
-      // Always sign out locally, even if the server could not be reached.
-      console.warn('Server logout failed:', error.message);
-    } finally {
-      this.clearAuth();
-    }
-  },
-
-  /* ================= ERROR HANDLING ================= */
-
-  createError(message, status = 0, data = null) {
-    const error = new Error(message);
-
-    error.status = status;
-    error.data = data;
-
-    return error;
-  },
-
-  /* ================= MAIN REQUEST HANDLER ================= */
+  /* =======================================================
+     MAIN REQUEST HANDLER
+     ======================================================= */
 
   async request(path, options = {}) {
 
@@ -240,15 +290,24 @@ const API = {
       !isFormData &&
       !headers.has('Content-Type')
     ) {
-      headers.set('Content-Type', 'application/json');
+      headers.set(
+        'Content-Type',
+        'application/json'
+      );
     }
 
-    headers.set('Accept', 'application/json');
+    headers.set(
+      'Accept',
+      'application/json'
+    );
 
     const token = this.getToken();
 
     if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
+      headers.set(
+        'Authorization',
+        `Bearer ${token}`
+      );
     }
 
     let body = fetchOptions.body;
@@ -261,7 +320,7 @@ const API = {
     ) {
       try {
         body = JSON.stringify(body);
-      } catch (error) {
+      } catch {
         throw this.createError(
           'Unable to prepare request data.'
         );
@@ -279,7 +338,9 @@ const API = {
       controller.abort();
     }, timeoutMs);
 
-    const abortExternal = () => controller.abort();
+    const abortExternal = () => {
+      controller.abort();
+    };
 
     if (externalSignal) {
       if (externalSignal.aborted) {
@@ -295,12 +356,11 @@ const API = {
 
     const url =
       this.base.replace(/\/+$/, '') +
-      (path.startsWith('/') ? path : '/' + path);
+      (path.startsWith('/') ? path : `/${path}`);
 
     let response;
 
     try {
-
       response = await fetch(url, {
         ...fetchOptions,
         headers,
@@ -349,7 +409,9 @@ const API = {
 
     }
 
-    /* ================= RESPONSE PARSING ================= */
+    /* =====================================================
+       RESPONSE PARSING
+       ===================================================== */
 
     let data = null;
 
@@ -371,89 +433,79 @@ const API = {
       );
     }
 
-    /* ================= ERROR RESPONSES ================= */
+    /* =====================================================
+       AUTOMATIC TOKEN REFRESH
+       ===================================================== */
 
-    if (!response.ok) {
+    if (!response.ok && response.status === 401 && token) {
 
-      if (response.status === 401 && token) {
+      const excludedPaths =
+        /^\/?auth\/(login|register|refresh|logout|forgot-password|reset-password)/;
 
-        const canRefresh =
-          !_retried &&
-          this.getRefreshToken() &&
-          !/^\/?auth\/(login|register|refresh|logout|forgot-password|reset-password)/.test(path);
+      const canRefresh =
+        !_retried &&
+        !!this.getRefreshToken() &&
+        !excludedPaths.test(path);
 
-        if (canRefresh) {
-          try {
-            await this.refreshAccessToken();
-          } catch (refreshError) {
+      if (canRefresh) {
 
-            // Another tab may already have refreshed the session.
-            const latest = this.getToken();
+        try {
+          await this.refreshAccessToken();
 
-            if (latest && latest !== token) {
-              return this.request(path, { ...options, _retried: true });
-            }
+          return this.request(path, {
+            ...options,
+            _retried: true
+          });
 
-            // Network or server trouble: keep the session and report the problem.
-            if (![401, 403].includes(refreshError.status)) {
-              throw refreshError;
-            }
+        } catch (refreshError) {
 
-            return this._failAuthentication(path, response, data, token);
+          const latestToken = this.getToken();
+
+          // Another tab may have refreshed the token.
+          if (latestToken && latestToken !== token) {
+            return this.request(path, {
+              ...options,
+              _retried: true
+            });
           }
 
-          // Refresh worked: repeat the original request once with the new token.
-          return this.request(path, { ...options, _retried: true });
-        }
+          // Do not destroy a session on temporary server/network failure.
+          if (![401, 403].includes(refreshError.status)) {
+            throw refreshError;
+          }
 
+          return this._failAuthentication(
+            response,
+            data
+          );
+        }
+      }
+
+      if (
+        !_retried &&
+        !this.getRefreshToken()
+      ) {
         this.clearAuth();
 
         window.dispatchEvent(
           new CustomEvent('auth:expired')
         );
       }
+    }
 
-      throw this._buildResponseError(response, data);
+    if (!response.ok) {
+      throw this._buildResponseError(
+        response,
+        data
+      );
     }
 
     return data;
   },
 
-  _buildResponseError(response, data) {
-    const message =
-      (
-        data &&
-        typeof data === 'object' &&
-        (data.error || data.message)
-      ) ||
-      (
-        typeof data === 'string'
-          ? data
-          : `Request failed (${response.status})`
-      );
-
-    const error = this.createError(
-      message,
-      response.status,
-      data
-    );
-
-    error.response = response;
-
-    return error;
-  },
-
-  _failAuthentication(path, response, data) {
-    this.clearAuth();
-
-    window.dispatchEvent(
-      new CustomEvent('auth:expired')
-    );
-
-    throw this._buildResponseError(response, data);
-  },
-
-  /* ================= HTTP METHODS ================= */
+  /* =======================================================
+     HTTP METHODS
+     ======================================================= */
 
   get(path, options = {}) {
     return this.request(path, {
@@ -493,7 +545,45 @@ const API = {
     });
   },
 
-  /* ================= PUBLIC PRODUCTS ================= */
+  /* =======================================================
+     LOGOUT
+     ======================================================= */
+
+  async logout() {
+    const refreshToken = this.getRefreshToken();
+
+    try {
+      if (this.getToken() || refreshToken) {
+        await this.request('/auth/logout', {
+          method: 'POST',
+          body: refreshToken
+            ? { refresh_token: refreshToken }
+            : {},
+          timeoutMs: 8000,
+          _retried: true
+        });
+      }
+    } catch (error) {
+      console.warn(
+        'Server logout failed:',
+        error.message
+      );
+    } finally {
+      this.clearAuth();
+    }
+  },
+
+  logoutAll() {
+    return this.post('/auth/logout-all', {})
+      .then(result => {
+        this.clearAuth();
+        return result;
+      });
+  },
+
+  /* =======================================================
+     PUBLIC PRODUCTS
+     ======================================================= */
 
   categories() {
     return this.get('/categories');
@@ -503,7 +593,7 @@ const API = {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
-      '/products' + (q ? '?' + q : '')
+      '/products' + (q ? `?${q}` : '')
     );
   },
 
@@ -517,7 +607,9 @@ const API = {
     return this.get('/settings');
   },
 
-  /* ================= AUTHENTICATION ================= */
+  /* =======================================================
+     AUTHENTICATION
+     ======================================================= */
 
   async login(email, password) {
     const data = await this.post('/auth/login', {
@@ -531,7 +623,10 @@ const API = {
   },
 
   async register(payload) {
-    const data = await this.post('/auth/register', payload);
+    const data = await this.post(
+      '/auth/register',
+      payload
+    );
 
     this.storeRefreshToken(data);
 
@@ -559,24 +654,19 @@ const API = {
     });
   },
 
-  /* ================= SESSIONS ================= */
-
   mySessions() {
     return this.get('/auth/sessions');
   },
 
   revokeSession(id) {
-    return this.del('/auth/sessions/' + encodeURIComponent(id));
+    return this.del(
+      '/auth/sessions/' + encodeURIComponent(id)
+    );
   },
 
-  logoutAll() {
-    return this.post('/auth/logout-all', {}).then(result => {
-      this.clearAuth();
-      return result;
-    });
-  },
-
-  /* ================= STAFF ================= */
+  /* =======================================================
+     STAFF
+     ======================================================= */
 
   adminStaff() {
     return this.get('/auth/staff');
@@ -593,7 +683,9 @@ const API = {
     );
   },
 
-  /* ================= CUSTOMER ORDERS ================= */
+  /* =======================================================
+     CUSTOMER ORDERS
+     ======================================================= */
 
   createOrder(payload) {
     return this.post('/orders', payload);
@@ -601,7 +693,7 @@ const API = {
 
   trackOrder(orderNumber, phone) {
     const q = phone
-      ? '?phone=' + encodeURIComponent(phone)
+      ? `?phone=${encodeURIComponent(phone)}`
       : '';
 
     return this.get(
@@ -612,22 +704,20 @@ const API = {
 
   orderStatus(id) {
     return this.get(
-      '/orders/' +
-      encodeURIComponent(id) +
-      '/status'
+      '/orders/' + encodeURIComponent(id) + '/status'
     );
   },
 
   cancelOrder(id) {
     return this.post(
-      '/orders/' +
-      encodeURIComponent(id) +
-      '/cancel',
+      '/orders/' + encodeURIComponent(id) + '/cancel',
       {}
     );
   },
 
-  /* ================= PAYMENTS ================= */
+  /* =======================================================
+     PAYMENTS
+     ======================================================= */
 
   mpesaStk(orderId, phone) {
     return this.post('/payments/mpesa/stk', {
@@ -642,18 +732,19 @@ const API = {
     });
   },
 
-  /* ================= RECEIPTS ================= */
+  /* =======================================================
+     RECEIPTS
+     ======================================================= */
 
   receiptByOrderId(orderId) {
     return this.get(
-      '/receipts/order/' +
-      encodeURIComponent(orderId)
+      '/receipts/order/' + encodeURIComponent(orderId)
     );
   },
 
   receiptByNumber(orderNumber, phone) {
     const q = phone
-      ? '?phone=' + encodeURIComponent(phone)
+      ? `?phone=${encodeURIComponent(phone)}`
       : '';
 
     return this.get(
@@ -662,7 +753,9 @@ const API = {
     );
   },
 
-  /* ================= PROMOTIONS ================= */
+  /* =======================================================
+     PROMOTIONS
+     ======================================================= */
 
   validatePromo(code, subtotal) {
     return this.post('/promos/validate', {
@@ -679,13 +772,15 @@ const API = {
     return this.post('/admin/promos', body);
   },
 
-  /* ================= NOTIFICATIONS ================= */
+  /* =======================================================
+     NOTIFICATIONS
+     ======================================================= */
 
   notifications(params = {}) {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
-      '/notifications' + (q ? '?' + q : '')
+      '/notifications' + (q ? `?${q}` : '')
     );
   },
 
@@ -695,9 +790,7 @@ const API = {
 
   notificationMarkRead(id) {
     return this.patch(
-      '/notifications/' +
-      encodeURIComponent(id) +
-      '/read',
+      `/notifications/${encodeURIComponent(id)}/read`,
       {}
     );
   },
@@ -714,19 +807,23 @@ const API = {
     return this.del('/notifications/clear-all');
   },
 
-  /* ================= ADMIN DASHBOARD ================= */
+  /* =======================================================
+     ADMIN DASHBOARD
+     ======================================================= */
 
   adminDashboard() {
     return this.get('/admin/dashboard');
   },
 
-  /* ================= ADMIN PRODUCTS ================= */
+  /* =======================================================
+     ADMIN PRODUCTS
+     ======================================================= */
 
   adminProducts(params = {}) {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
-      '/admin/products' + (q ? '?' + q : '')
+      '/admin/products' + (q ? `?${q}` : '')
     );
   },
 
@@ -755,9 +852,7 @@ const API = {
 
   adminAdjustStock(id, body) {
     return this.post(
-      '/admin/products/' +
-      encodeURIComponent(id) +
-      '/stock',
+      `/admin/products/${encodeURIComponent(id)}/stock`,
       body
     );
   },
@@ -768,13 +863,15 @@ const API = {
     });
   },
 
-  /* ================= ADMIN ORDERS ================= */
+  /* =======================================================
+     ADMIN ORDERS
+     ======================================================= */
 
   adminOrders(params = {}) {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
-      '/admin/orders' + (q ? '?' + q : '')
+      '/admin/orders' + (q ? `?${q}` : '')
     );
   },
 
@@ -793,14 +890,14 @@ const API = {
 
   adminMarkPaid(id, body = {}) {
     return this.post(
-      '/admin/orders/' +
-      encodeURIComponent(id) +
-      '/mark-paid',
+      `/admin/orders/${encodeURIComponent(id)}/mark-paid`,
       body
     );
   },
 
-  /* ================= REPORTS ================= */
+  /* =======================================================
+     REPORTS
+     ======================================================= */
 
   adminSalesReport(from, to) {
     return this.get(
@@ -818,7 +915,9 @@ const API = {
     );
   },
 
-  /* ================= SUPPLIERS ================= */
+  /* =======================================================
+     SUPPLIERS
+     ======================================================= */
 
   adminSuppliers() {
     return this.get('/admin/suppliers');
@@ -835,7 +934,9 @@ const API = {
     );
   },
 
-  /* ================= PURCHASE ORDERS ================= */
+  /* =======================================================
+     PURCHASE ORDERS
+     ======================================================= */
 
   adminPurchaseOrders() {
     return this.get('/admin/purchase-orders');
@@ -847,20 +948,20 @@ const API = {
 
   adminReceivePO(id) {
     return this.post(
-      '/admin/purchase-orders/' +
-      encodeURIComponent(id) +
-      '/receive',
+      `/admin/purchase-orders/${encodeURIComponent(id)}/receive`,
       {}
     );
   },
 
-  /* ================= EXPENSES ================= */
+  /* =======================================================
+     EXPENSES
+     ======================================================= */
 
   adminExpenses(params = {}) {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
-      '/admin/expenses' + (q ? '?' + q : '')
+      '/admin/expenses' + (q ? `?${q}` : '')
     );
   },
 
@@ -885,27 +986,25 @@ const API = {
     );
   },
 
-  /* ================= NEWSLETTER ================= */
-
-  adminSendCampaign(body) {
-    return this.post('/admin/newsletter/send', body);
-  },
-
-  adminGetSubscribers() {
-    return this.get('/admin/newsletter/subscribers');
-  },
+  /* =======================================================
+     NEWSLETTER
+     ======================================================= */
 
   adminNewsletterStats() {
     return this.get('/newsletter/admin/stats');
   },
 
-  adminNewsletterSubscribers(params = {}) {
+  adminGetSubscribers(params = {}) {
     const q = new URLSearchParams(params).toString();
 
     return this.get(
       '/newsletter/admin/subscribers' +
-      (q ? '?' + q : '')
+      (q ? `?${q}` : '')
     );
+  },
+
+  adminNewsletterSubscribers(params = {}) {
+    return this.adminGetSubscribers(params);
   },
 
   adminNewsletterCampaigns() {
@@ -920,13 +1019,28 @@ const API = {
   },
 
   adminSendNewsletterCampaign(id) {
+    if (!id) {
+      return Promise.reject(
+        this.createError(
+          'A campaign ID is required to send a newsletter.'
+        )
+      );
+    }
+
     return this.post(
       `/newsletter/admin/campaigns/${encodeURIComponent(id)}/send`,
       {}
     );
   },
 
-  /* ================= LOYALTY POINTS ================= */
+  // Compatibility method: now requires a campaign ID.
+  adminSendCampaign(campaignId) {
+    return this.adminSendNewsletterCampaign(campaignId);
+  },
+
+  /* =======================================================
+     LOYALTY POINTS
+     ======================================================= */
 
   pointsBalance() {
     return this.get('/points/balance');
@@ -942,17 +1056,14 @@ window.API = API;
 
 
 /* =========================================================
-   MAWEGO BOOKSHOP - IMPROVED CART SYSTEM
+   MAWEGO BOOKSHOP - CART SYSTEM
    ========================================================= */
 
 const Cart = {
 
   key: 'mb_cart',
 
-  /* ================= PRODUCT ID ================= */
-
   getProductId(product) {
-
     if (!product || typeof product !== 'object') {
       return '';
     }
@@ -969,10 +1080,7 @@ const Cart = {
     return id == null ? '' : String(id);
   },
 
-  /* ================= NORMALIZE PRODUCT ================= */
-
   normalizeItem(item) {
-
     if (!item || typeof item !== 'object') {
       return null;
     }
@@ -985,9 +1093,10 @@ const Cart = {
       item.price_kes ?? item.price ?? 0
     );
 
-    const price = Number.isFinite(rawPrice) && rawPrice >= 0
-      ? rawPrice
-      : 0;
+    const price =
+      Number.isFinite(rawPrice) && rawPrice >= 0
+        ? rawPrice
+        : 0;
 
     const rawQuantity = Number(item.quantity);
 
@@ -1027,12 +1136,8 @@ const Cart = {
     };
   },
 
-  /* ================= GET CART ================= */
-
   get() {
-
     try {
-
       const stored = JSON.parse(
         localStorage.getItem(this.key) || '[]'
       );
@@ -1044,19 +1149,13 @@ const Cart = {
         .filter(item => item && item.stock_qty > 0);
 
     } catch (error) {
-
       console.error('Cart storage error:', error);
-
       return [];
     }
   },
 
-  /* ================= SAVE CART ================= */
-
   save(items) {
-
     try {
-
       if (!Array.isArray(items)) {
         throw new Error('Invalid basket data.');
       }
@@ -1085,17 +1184,12 @@ const Cart = {
       return true;
 
     } catch (error) {
-
       console.error('Unable to save basket:', error);
-
       return false;
     }
   },
 
-  /* ================= ADD PRODUCT ================= */
-
   add(product, qty = 1) {
-
     if (!product || typeof product !== 'object') {
       throw new Error('Invalid product.');
     }
@@ -1142,7 +1236,6 @@ const Cart = {
     );
 
     if (existing) {
-
       existing.quantity = Math.min(
         existing.quantity + quantity,
         stock
@@ -1161,9 +1254,7 @@ const Cart = {
         product.image_url || existing.image_url;
 
     } else {
-
       items.push({
-
         product_id: productId,
 
         name:
@@ -1193,9 +1284,7 @@ const Cart = {
         stock_qty: stock,
 
         quantity: Math.min(quantity, stock)
-
       });
-
     }
 
     if (!this.save(items)) {
@@ -1207,10 +1296,7 @@ const Cart = {
     return this.get();
   },
 
-  /* ================= UPDATE QUANTITY ================= */
-
   updateQty(productId, quantity) {
-
     const id = String(productId);
 
     const requested = Math.max(
@@ -1243,10 +1329,7 @@ const Cart = {
     return this.save(items);
   },
 
-  /* ================= REMOVE PRODUCT ================= */
-
   remove(productId) {
-
     const id = String(productId);
 
     return this.save(
@@ -1256,27 +1339,18 @@ const Cart = {
     );
   },
 
-  /* ================= CLEAR CART ================= */
-
   clear() {
     return this.save([]);
   },
 
-  /* ================= CART COUNT ================= */
-
   count() {
-
     return this.get().reduce(
-      (sum, item) =>
-        sum + Number(item.quantity || 0),
+      (sum, item) => sum + Number(item.quantity || 0),
       0
     );
   },
 
-  /* ================= SUBTOTAL ================= */
-
   subtotal() {
-
     return this.get().reduce(
       (sum, item) =>
         sum +
@@ -1286,20 +1360,14 @@ const Cart = {
     );
   },
 
-  /* ================= CART TOTAL ITEMS ================= */
-
   totalItems() {
     return this.get().length;
   },
 
-  /* ================= CART BADGE ================= */
-
   updateBadge() {
-
     const count = this.count();
 
     document.querySelectorAll('.cart-count').forEach(el => {
-
       el.textContent = count;
 
       el.style.display = count
@@ -1310,7 +1378,6 @@ const Cart = {
         'aria-label',
         `${count} items in basket`
       );
-
     });
   }
 
@@ -1320,30 +1387,20 @@ window.Cart = Cart;
 
 
 /* =========================================================
-   MAWEGO BOOKSHOP - UTILITY FUNCTIONS
+   UTILITY FUNCTIONS
    ========================================================= */
 
-/* ================= KENYAN CURRENCY ================= */
-
 function formatKes(amount) {
-
   const value = Number(amount);
 
   return 'KES ' + (
     Number.isFinite(value) ? value : 0
-  ).toLocaleString(
-    'en-KE',
-    {
-      maximumFractionDigits: 0
-    }
-  );
+  ).toLocaleString('en-KE', {
+    maximumFractionDigits: 0
+  });
 }
 
-
-/* ================= HTML ESCAPING ================= */
-
 function escapeHtml(value) {
-
   if (value == null) return '';
 
   return String(value)
@@ -1352,9 +1409,7 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-
 }
-
 
 window.formatKes = formatKes;
 window.escapeHtml = escapeHtml;
@@ -1365,23 +1420,19 @@ window.escapeHtml = escapeHtml;
    ========================================================= */
 
 window.addEventListener('storage', event => {
+  if (event.key !== Cart.key) return;
 
-  if (event.key === Cart.key) {
+  Cart.updateBadge();
 
-    Cart.updateBadge();
-
-    window.dispatchEvent(
-      new CustomEvent('cart:updated', {
-        detail: {
-          items: Cart.get(),
-          count: Cart.count(),
-          subtotal: Cart.subtotal()
-        }
-      })
-    );
-
-  }
-
+  window.dispatchEvent(
+    new CustomEvent('cart:updated', {
+      detail: {
+        items: Cart.get(),
+        count: Cart.count(),
+        subtotal: Cart.subtotal()
+      }
+    })
+  );
 });
 
 
@@ -1390,25 +1441,19 @@ window.addEventListener('storage', event => {
    ========================================================= */
 
 function initializeMawegoCart() {
-
   Cart.updateBadge();
 
   console.info(
     'Mawego Bookshop API and Cart initialized successfully.'
   );
-
 }
 
 if (document.readyState === 'loading') {
-
   document.addEventListener(
     'DOMContentLoaded',
     initializeMawegoCart,
     { once: true }
   );
-
 } else {
-
   initializeMawegoCart();
-
 }
