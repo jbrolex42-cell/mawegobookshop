@@ -192,9 +192,6 @@ tr:last-child td{border-bottom:0}tbody tr.click{cursor:pointer}tbody tr:hover{ba
 (() => {
 'use strict';
 
-/* =====================================================================
-   1. HELPERS
-   ===================================================================== */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = (v) => escapeHtml(String(v ?? ''));
@@ -222,9 +219,6 @@ const copyText = async (txt, msg = 'Copied') => {
   try { await navigator.clipboard.writeText(txt); toast(msg); } catch { toast('Copy failed', 'error'); }
 };
 
-/* =====================================================================
-   2. UI PRIMITIVES (toast, modal, confirm, csv, table, charts)
-   ===================================================================== */
 function toast(message, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast ${type === 'error' ? 'error' : ''}`;
@@ -280,8 +274,6 @@ function exportCSV(name, columns, rows) {
   toast(`Exported ${rows.length} rows`);
 }
 
-/* Sortable, paginated table. Options: columns, rows, sort, dir, pageSize, empty,
-   onRow, onAction, rowClass, selectable, onSelect */
 function mountTable(el, o) {
   let rows = o.rows || [], sort = o.sort || null, dir = o.dir || 'asc', page = 1;
   const size = o.pageSize || 15;
@@ -422,7 +414,7 @@ function rangeToolbar(root, run, pre = 'month') {
   $('#r-run', root).onclick = runNow;
   runNow();
 }
-/* Previous period of equal length, immediately before [from, to] */
+
 function prevRange(from, to) {
   const f = new Date(from + 'T00:00:00'), t = new Date(to + 'T00:00:00');
   const days = Math.round((t - f) / DAY) + 1;
@@ -437,7 +429,6 @@ const statCard = (o) => `<${o.href ? `a href="${o.href}"` : 'div'} class="stat $
   <div class="ico"><i data-lucide="${o.icon}"></i></div>
   <div class="label">${o.label}</div><div class="value">${o.value}</div><div class="sub">${o.sub || '&nbsp;'}</div></${o.href ? 'a' : 'div'}>`;
 
-/* Product stock state */
 const stateOf = (p) => {
   const q = num(p.stock_qty);
   if (p.is_active === 0 || p.is_active === false) return 'archived';
@@ -448,7 +439,6 @@ const STATE_LABEL = { ok: 'In stock', low: 'Low stock', out: 'Out of stock', arc
 const statePill = (p) => { const s = stateOf(p); return `<span class="pill t-${s}">${STATE_LABEL[s]}</span>`; };
 const matches = (p, q) => !q || [p.name, p.sku, p.barcode, p.category_name].some((v) => String(v || '').toLowerCase().includes(q.trim().toLowerCase()));
 
-/* Shared bulk bar */
 function bulkBar(host, buttons) {
   host.innerHTML = '';
   return (selected) => {
@@ -459,9 +449,6 @@ function bulkBar(host, buttons) {
   };
 }
 
-/* =====================================================================
-   3. NAVIGATION + ROUTER
-   ===================================================================== */
 const NAV = [
   { id: 'dashboard',  label: 'Dashboard',       icon: 'layout-dashboard', key: 'd' },
   { id: 'orders',     label: 'Orders',          icon: 'shopping-cart',    key: 'o' },
@@ -556,7 +543,6 @@ $('#login-form').onsubmit = async (e) => {
   finally { btn.disabled = false; }
 };
 
-/* Background poll: keeps sidebar badges fresh and announces new pending orders */
 let pollTimer, lastPending = null;
 function startPolling() {
   clearInterval(pollTimer);
@@ -575,9 +561,6 @@ function startPolling() {
   pollTimer = setInterval(tick, 60000);
 }
 
-/* =====================================================================
-   4. DASHBOARD
-   ===================================================================== */
 const FLOW = ['pending', 'confirmed', 'processing', 'ready', 'completed'];
 const nextStatus = (o) => {
   if (o.order_status === 'ready' && o.fulfilment_type === 'delivery') return 'out_for_delivery';
@@ -607,7 +590,6 @@ async function renderDashboard(root) {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const firstName = (API.getUser()?.full_name || '').split(' ')[0];
 
-  // 14-day revenue trend, derived from existing orders endpoint
   let trendHtml = '<p class="muted">Unavailable</p>';
   if (ordersRes) {
     const days = [...Array(14)].map((_, i) => { const x = new Date(now - (13 - i) * DAY); return { k: ymd(x), label: String(x.getDate()), value: 0 }; });
@@ -702,9 +684,6 @@ function setAuto() {
 }
 setAuto();
 
-/* =====================================================================
-   5. ORDERS
-   ===================================================================== */
 async function renderOrders(root, params) {
   const { orders } = await API.adminOrders({ limit: 500 });
   let status = params.status || '';
@@ -853,9 +832,6 @@ async function openOrderModal(id) {
   });
 }
 
-/* =====================================================================
-   6. CUSTOMERS (derived from the existing orders endpoint)
-   ===================================================================== */
 async function renderCustomers(root, params) {
   const { orders } = await API.adminOrders({ limit: 500 });
   const map = new Map();
@@ -914,9 +890,6 @@ async function renderCustomers(root, params) {
   apply();
 }
 
-/* =====================================================================
-   7. PRODUCTS
-   ===================================================================== */
 async function renderProducts(root, params) {
   const [{ categories }, data] = await Promise.all([API.categories(), API.adminProducts({ limit: 1000 })]);
   const products = data.products.map((p) => ({
@@ -1136,11 +1109,7 @@ function openStockModal(p) {
     await API.adminAdjustStock(p.id, { change_qty: c, reason: $('#st-reason').value, notes: $('#st-notes').value });
     closeModal(); toast('Stock updated'); route();
   });
-}
 
-/* =====================================================================
-   8. PROMOTIONS (shared normaliser used by Marketing too)
-   ===================================================================== */
 function promoStatus(c) {
   const now = Date.now();
   if (!c.is_active) return 'inactive';
@@ -1304,9 +1273,6 @@ async function deleteCoupon(c) {
   guarded(async () => { await API.del('/admin/promos/' + encodeURIComponent(c.id)); toast('Coupon deactivated'); route(); });
 }
 
-/* =====================================================================
-   9. INVENTORY
-   ===================================================================== */
 async function renderInventory(root, params) {
   const { products, totals } = await API.adminInventory();
   const out = products.filter((p) => stateOf(p) === 'out').length;
@@ -1382,9 +1348,6 @@ async function renderInventory(root, params) {
   apply();
 }
 
-/* =====================================================================
-   10. EXPENSES
-   ===================================================================== */
 let expenseCats = null;
 
 async function openExpenseModal() {
@@ -1468,9 +1431,6 @@ async function renderExpenses(root) {
   apply();
 }
 
-/* =====================================================================
-   11. SALES + P&L (with previous-period comparison)
-   ===================================================================== */
 async function renderSales(root) {
   root.innerHTML = `
     ${pageHead('Sales report', 'Revenue, profit and best sellers · compared with the previous period', '<button class="btn" id="s-export"><i data-lucide="download"></i> Export CSV</button>')}
@@ -1545,9 +1505,6 @@ async function renderPnL(root) {
   $('#pl-print', root).onclick = () => window.print();
 }
 
-/* =====================================================================
-   12. SUPPLIERS & PURCHASE ORDERS
-   ===================================================================== */
 async function renderSuppliers(root, params) {
   const [sup, pos] = await Promise.all([API.adminSuppliers(), API.adminPurchaseOrders()]);
   let tab = params.tab === 'suppliers' ? 'suppliers' : 'pos';
@@ -1622,7 +1579,6 @@ async function renderSuppliers(root, params) {
   draw();
 }
 
-/* prefillProductId: single product; prefillIds: many products, or "all low stock" via button */
 async function openPOModal(prefillProductId, prefillIds = []) {
   await guarded(async () => {
     const [sup, prods] = await Promise.all([API.adminSuppliers(), API.adminProducts({ limit: 1000 })]);
@@ -1711,9 +1667,6 @@ async function openPOModal(prefillProductId, prefillIds = []) {
   });
 }
 
-/* =====================================================================
-   13. STAFF
-   ===================================================================== */
 async function renderStaff(root) {
   const data = await API.adminStaff();
   const users = data.users || [];
@@ -1758,9 +1711,6 @@ async function renderStaff(root) {
   };
 }
 
-/* =====================================================================
-   14. MARKETING CENTRE
-   ===================================================================== */
 const MKT_TABS = ['overview', 'subscribers', 'campaigns', 'promos'];
 let MK = { subs: [], campaigns: [], promos: [], stats: {}, sales: null, pnl: null, failed: [], at: null };
 
@@ -2136,7 +2086,6 @@ function openCampaignForm(prefill = {}) {
       const previewText = String(fd.get('preview_text') || '').trim();
       const content = String(fd.get('html_content') || '').trim();
 
-      // The backend validates the field named `content` (not only `html_content`).
       if (!content) {
         btn.disabled = false;
         ta.focus();
@@ -2152,7 +2101,6 @@ function openCampaignForm(prefill = {}) {
         subject,
         preview_text: previewText,
         content,
-        // Keep the alias for compatibility with existing email-sending code.
         html_content: content
       });
       if (fd.get('send_now')) {
@@ -2173,9 +2121,6 @@ async function sendCampaignNow(c) {
   guarded(async () => { await API.adminSendCampaign(c.id); closeModal(); toast('Campaign is being sent'); route(); });
 }
 
-/* =====================================================================
-   15. COMMAND PALETTE, SHORTCUTS, THEME, DENSITY
-   ===================================================================== */
 const VIEWS = {
   dashboard: renderDashboard, orders: renderOrders, products: renderProducts, customers: renderCustomers,
   marketing: renderMarketing, promotions: renderPromotions, inventory: renderInventory,
@@ -2294,9 +2239,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* =====================================================================
-   16. BOOT
-   ===================================================================== */
 icons();
 if (isStaffUser(API.getUser())) showApp(); else showLogin();
 })();

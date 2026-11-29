@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -507,6 +506,16 @@
       font-size: 16px;
       font-weight: 850;
       letter-spacing: .4px;
+    }
+
+    .redirect-note {
+      margin-top: 16px;
+      padding: 11px 14px;
+      color: var(--dark);
+      background: var(--light);
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
     .success-actions {
@@ -1067,16 +1076,22 @@
 
       <div id="payment-actions"></div>
 
+      <!-- Shown only after a confirmed payment -->
+      <div id="redirect-note" class="redirect-note hidden" aria-live="polite">
+        Payment received. Returning to the shop in
+        <strong id="redirect-count"></strong>s&hellip;
+      </div>
+
       <div class="success-actions">
 
-        <a href="/pages/track.html" class="primary">
+        <a href="/pages/track.html">
           <i data-lucide="package-search"></i>
           Track order
         </a>
 
-        <a href="/">
+        <a href="/" class="primary" id="return-shop-link">
           <i data-lucide="store"></i>
-          Continue shopping
+          Return to shop
         </a>
 
       </div>
@@ -1097,6 +1112,9 @@
     const PAYMENT_POLL_INTERVAL = 5000;
     const MAX_PAYMENT_ATTEMPTS = 60;
 
+    const SHOP_URL = "/";
+    const REDIRECT_DELAY_SECONDS = 5;
+
     const $ = id => document.getElementById(id);
 
     let appliedCoupon = null;
@@ -1104,7 +1122,10 @@
     let activeOrder = null;
     let paymentPollTimer = null;
     let paymentAttempts = 0;
+    let redirectTimer = null;
     let submitting = false;
+
+    /* ---------- Helpers ---------- */
 
     function refreshIcons() {
       if (window.lucide?.createIcons) {
@@ -1138,9 +1159,7 @@
     }
 
     function normalizeKenyanPhone(phone) {
-      let value = String(phone || "").trim();
-
-      value = value.replace(/[\s()-]/g, "");
+      let value = String(phone || "").trim().replace(/[\s()-]/g, "");
 
       if (value.startsWith("+")) {
         value = value.slice(1);
@@ -1169,6 +1188,8 @@
       $("msg").innerHTML = "";
     }
 
+    /* ---------- Cart and totals ---------- */
+
     function getCartItems() {
       return Cart.get() || [];
     }
@@ -1177,29 +1198,10 @@
       return Number(Cart.subtotal() || 0);
     }
 
-    function calculateDelivery(subtotal, fulfilment) {
-      if (fulfilment === "collection") {
-        return 0;
-      }
-
-      return subtotal >= FREE_THRESHOLD ? 0 : DELIVERY_FEE;
-    }
-
     function getRequestedPoints() {
-      const input = $("points_redeemed");
-
       return Math.max(
         0,
-        Math.floor(Number(input?.value || 0))
-      );
-    }
-
-    function calculatePointsDiscount() {
-      const requested = getRequestedPoints();
-
-      return Math.min(
-        requested * 0.5,
-        Math.max(0, getSubtotal() - getCouponDiscount())
+        Math.floor(Number($("points_redeemed")?.value || 0))
       );
     }
 
@@ -1210,10 +1212,89 @@
       );
     }
 
-    async function loadPoints() {
-      const user = API.getUser();
+    function calculateDelivery(subtotal, fulfilment) {
+      if (fulfilment === "collection") return 0;
 
-      if (!user) return;
+      return subtotal >= FREE_THRESHOLD ? 0 : DELIVERY_FEE;
+    }
+
+    function calculateTotals() {
+      const subtotal = getSubtotal();
+      const fulfilment = selectedValue("fulfilment_type", "delivery");
+      const delivery = calculateDelivery(subtotal, fulfilment);
+      const couponDiscount = getCouponDiscount();
+
+      const pointsDiscount = Math.min(
+        getRequestedPoints() * 0.5,
+        Math.max(0, subtotal - couponDiscount)
+      );
+
+      const total = Math.max(
+        0,
+        subtotal - couponDiscount - pointsDiscount + delivery
+      );
+
+      return { subtotal, delivery, couponDiscount, pointsDiscount, total };
+    }
+
+    function renderSummary() {
+      const items = getCartItems();
+      const totals = calculateTotals();
+
+      $("summary-items").innerHTML = items.map(item => {
+        const quantity = Math.max(0, Number(item.quantity || 0));
+        const price = Number(item.price_kes || 0);
+
+        return `
+          <div class="summary-item">
+            <span class="summary-item-name">
+              ${escapeHtml(item.name)} × ${quantity}
+            </span>
+
+            <span class="summary-item-price">
+              ${formatKes(quantity * price)}
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      $("summary-subtotal").textContent = formatKes(totals.subtotal);
+      $("summary-coupon").textContent = "-" + formatKes(totals.couponDiscount);
+      $("summary-points").textContent = "-" + formatKes(totals.pointsDiscount);
+
+      $("summary-delivery").textContent =
+        totals.delivery ? formatKes(totals.delivery) : "Free";
+
+      $("summary-total").textContent = formatKes(totals.total);
+
+      if (selectedValue("fulfilment_type", "delivery") === "collection") {
+        $("delivery-note").textContent =
+          "Shop collection selected. No delivery fee will be charged.";
+
+      } else if (totals.subtotal >= FREE_THRESHOLD) {
+        $("delivery-note").textContent =
+          "Congratulations! Your order qualifies for free delivery under the current checkout policy.";
+
+      } else {
+        $("delivery-note").textContent =
+          `Spend ${formatKes(FREE_THRESHOLD - totals.subtotal)} more to qualify for free delivery under the current checkout policy.`;
+      }
+    }
+
+    function toggleAddress() {
+      const collection =
+        selectedValue("fulfilment_type", "delivery") === "collection";
+
+      $("address-group").style.display = collection ? "none" : "block";
+      $("delivery_address").required = !collection;
+
+      renderSummary();
+    }
+
+    /* ---------- Reward points ---------- */
+
+    async function loadPoints() {
+      if (!API.getUser()) return;
 
       try {
         const data = await API.pointsBalance();
@@ -1223,15 +1304,11 @@
         if (rewardBalance <= 0) return;
 
         $("points-box").style.display = "block";
-
-        $("pts-balance").textContent =
-          rewardBalance.toLocaleString("en-KE");
-
+        $("pts-balance").textContent = rewardBalance.toLocaleString("en-KE");
         $("pts-value").textContent =
           formatKes(data.value_kes || rewardBalance * 0.5);
 
         $("points_redeemed").max = rewardBalance;
-
         $("points-message").textContent =
           "Enter a multiple of 100 points to redeem.";
 
@@ -1246,22 +1323,15 @@
     function validatePoints() {
       const input = $("points_redeemed");
 
-      if (!input) return true;
+      if (!input) return;
 
-      let points = getRequestedPoints();
-
-      if (points > rewardBalance) {
-        points = rewardBalance;
-      }
-
-      if (points % 100 !== 0) {
-        points = Math.floor(points / 100) * 100;
-      }
+      let points = Math.min(getRequestedPoints(), rewardBalance);
+      points = Math.floor(points / 100) * 100;
 
       input.value = points;
-
-      return true;
     }
+
+    /* ---------- Coupons ---------- */
 
     async function applyCoupon() {
       const input = $("coupon-code");
@@ -1279,23 +1349,17 @@
       if (typeof API.validatePromo !== "function") {
         message.textContent =
           "Promotional code validation is not available. Please try again later.";
-
         message.className = "extra-message error";
         return;
       }
 
       button.disabled = true;
       button.textContent = "Checking...";
-
       message.textContent = "";
       message.className = "extra-message";
 
       try {
-        const result = await API.validatePromo(
-          code,
-          getSubtotal()
-        );
-
+        const result = await API.validatePromo(code, getSubtotal());
         const discount = Number(result.discount_kes || 0);
 
         if (!Number.isFinite(discount) || discount <= 0) {
@@ -1311,30 +1375,23 @@
 
         input.value = appliedCoupon.code;
         input.readOnly = true;
-
         button.textContent = "Remove code";
 
         message.textContent =
           `Coupon applied successfully. You save ${formatKes(discount)}.`;
-
         message.className = "extra-message success";
-
-        renderSummary();
 
       } catch (error) {
         appliedCoupon = null;
 
         message.textContent =
           error.message || "This coupon could not be applied.";
-
         message.className = "extra-message error";
-
         button.textContent = "Apply code";
-
-        renderSummary();
 
       } finally {
         button.disabled = false;
+        renderSummary();
       }
     }
 
@@ -1344,9 +1401,7 @@
       $("coupon-code").value = "";
       $("coupon-code").readOnly = false;
 
-      $("coupon-message").textContent =
-        "Promotional code removed.";
-
+      $("coupon-message").textContent = "Promotional code removed.";
       $("coupon-message").className = "extra-message";
 
       $("apply-coupon").textContent = "Apply code";
@@ -1354,123 +1409,13 @@
       renderSummary();
     }
 
-    function calculateTotals() {
-      const subtotal = getSubtotal();
-
-      const fulfilment = selectedValue(
-        "fulfilment_type",
-        "delivery"
-      );
-
-      const delivery = calculateDelivery(
-        subtotal,
-        fulfilment
-      );
-
-      const couponDiscount = getCouponDiscount();
-
-      const pointsDiscount = Math.min(
-        getRequestedPoints() * 0.5,
-        Math.max(0, subtotal - couponDiscount)
-      );
-
-      const total = Math.max(
-        0,
-        subtotal - couponDiscount - pointsDiscount + delivery
-      );
-
-      return {
-        subtotal,
-        delivery,
-        couponDiscount,
-        pointsDiscount,
-        total
-      };
-    }
-
-    function renderSummary() {
-      const items = getCartItems();
-      const totals = calculateTotals();
-
-      $("summary-items").innerHTML = items.map(item => {
-        const quantity = Math.max(
-          0,
-          Number(item.quantity || 0)
-        );
-
-        const price = Number(item.price_kes || 0);
-        const lineTotal = quantity * price;
-
-        return `
-          <div class="summary-item">
-            <span class="summary-item-name">
-              ${escapeHtml(item.name)} × ${quantity}
-            </span>
-
-            <span class="summary-item-price">
-              ${formatKes(lineTotal)}
-            </span>
-          </div>
-        `;
-      }).join("");
-
-      $("summary-subtotal").textContent =
-        formatKes(totals.subtotal);
-
-      $("summary-coupon").textContent =
-        "-" + formatKes(totals.couponDiscount);
-
-      $("summary-points").textContent =
-        "-" + formatKes(totals.pointsDiscount);
-
-      $("summary-delivery").textContent =
-        totals.delivery ? formatKes(totals.delivery) : "Free";
-
-      $("summary-total").textContent =
-        formatKes(totals.total);
-
-      if (
-        selectedValue("fulfilment_type", "delivery") === "collection"
-      ) {
-        $("delivery-note").textContent =
-          "Shop collection selected. No delivery fee will be charged.";
-
-      } else if (totals.subtotal >= FREE_THRESHOLD) {
-        $("delivery-note").textContent =
-          "Congratulations! Your order qualifies for free delivery under the current checkout policy.";
-
-      } else {
-        $("delivery-note").textContent =
-          `Spend ${formatKes(FREE_THRESHOLD - totals.subtotal)} more to qualify for free delivery under the current checkout policy.`;
-      }
-    }
-
-    function toggleAddress() {
-      const fulfilment = selectedValue(
-        "fulfilment_type",
-        "delivery"
-      );
-
-      const collection = fulfilment === "collection";
-
-      $("address-group").style.display =
-        collection ? "none" : "block";
-
-      $("delivery_address").required = !collection;
-
-      renderSummary();
-    }
+    /* ---------- Validation ---------- */
 
     function validateCheckout() {
       const name = $("customer_name").value.trim();
       const phone = $("customer_phone").value.trim();
       const email = $("customer_email").value.trim();
-
-      const fulfilment = selectedValue(
-        "fulfilment_type",
-        "delivery"
-      );
-
+      const fulfilment = selectedValue("fulfilment_type", "delivery");
       const address = $("delivery_address").value.trim();
 
       if (name.length < 2) {
@@ -1478,22 +1423,14 @@
       }
 
       if (!normalizeKenyanPhone(phone)) {
-        throw new Error(
-          "Please enter a valid Kenyan mobile phone number."
-        );
+        throw new Error("Please enter a valid Kenyan mobile phone number.");
       }
 
-      if (
-        email &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ) {
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         throw new Error("Please enter a valid email address.");
       }
 
-      if (
-        fulfilment === "delivery" &&
-        address.length < 5
-      ) {
+      if (fulfilment === "delivery" && address.length < 5) {
         throw new Error("Please enter a complete delivery address.");
       }
 
@@ -1502,12 +1439,54 @@
       }
 
       validatePoints();
+    }
 
-      if (getRequestedPoints() > rewardBalance) {
-        throw new Error("You do not have enough reward points.");
+    /* ---------- Redirect back to the shop ---------- */
+
+    function redirectToShop() {
+      if (redirectTimer) {
+        clearInterval(redirectTimer);
+        redirectTimer = null;
       }
 
-      return true;
+      // replace() keeps the finished checkout out of the back-button history
+      window.location.replace(SHOP_URL);
+    }
+
+    function startShopRedirect() {
+      if (redirectTimer) return;
+
+      let remaining = REDIRECT_DELAY_SECONDS;
+
+      $("redirect-note").classList.remove("hidden");
+      $("redirect-count").textContent = remaining;
+
+      redirectTimer = setInterval(() => {
+        remaining -= 1;
+
+        if (remaining <= 0) {
+          redirectToShop();
+          return;
+        }
+
+        $("redirect-count").textContent = remaining;
+      }, 1000);
+    }
+
+    /* ---------- Payment status ---------- */
+
+    function showPaymentStatus(message, type = "info") {
+      const result = $("payment-result");
+
+      if (!result) return;
+
+      result.textContent = message;
+      result.className = "payment-result";
+
+      result.style.color =
+        type === "success" ? "var(--green)" :
+        type === "warning" ? "var(--gold)" :
+        "var(--muted)";
     }
 
     function stopPaymentPolling() {
@@ -1517,36 +1496,38 @@
       }
     }
 
+    function handlePaymentSuccess() {
+      stopPaymentPolling();
+      Cart.clear();
+
+      // Prevent a second payment request while we leave the page
+      ["stk-btn", "card-btn", "stk-phone"].forEach(id => {
+        const el = $(id);
+        if (el) el.disabled = true;
+      });
+
+      showPaymentStatus(
+        "Payment confirmed successfully. Thank you for shopping with Mawego Bookshop.",
+        "success"
+      );
+
+      startShopRedirect();
+    }
+
     async function checkPaymentStatus(order) {
       if (!order?.id) return false;
 
       try {
-        let response;
-
-        if (API.getUser()) {
-          response = await API.orderStatus(order.id);
-
-        } else {
-          response = await API.trackOrder(
-            order.order_number,
-            order.customer_phone
-          );
-        }
+        const response = API.getUser()
+          ? await API.orderStatus(order.id)
+          : await API.trackOrder(order.order_number, order.customer_phone);
 
         const currentOrder = response.order;
 
         if (!currentOrder) return false;
 
         if (currentOrder.payment_status === "paid") {
-          stopPaymentPolling();
-
-          Cart.clear();
-
-          showPaymentStatus(
-            "Payment confirmed successfully. Thank you for shopping with Mawego Bookshop.",
-            "success"
-          );
-
+          handlePaymentSuccess();
           return true;
         }
 
@@ -1567,31 +1548,8 @@
         return false;
 
       } catch (error) {
-        console.warn(
-          "Payment status check failed:",
-          error
-        );
-
+        console.warn("Payment status check failed:", error);
         return false;
-      }
-    }
-
-    function showPaymentStatus(message, type = "info") {
-      const result = $("payment-result");
-
-      if (!result) return;
-
-      result.textContent = message;
-      result.className = "payment-result";
-
-      if (type === "success") {
-        result.style.color = "var(--green)";
-
-      } else if (type === "warning") {
-        result.style.color = "var(--gold)";
-
-      } else {
-        result.style.color = "var(--muted)";
       }
     }
 
@@ -1609,10 +1567,7 @@
 
         const finished = await checkPaymentStatus(order);
 
-        if (finished) {
-          stopPaymentPolling();
-          return;
-        }
+        if (finished) return;
 
         if (paymentAttempts >= MAX_PAYMENT_ATTEMPTS) {
           stopPaymentPolling();
@@ -1622,24 +1577,21 @@
             "warning"
           );
         }
-
       }, PAYMENT_POLL_INTERVAL);
     }
+
+    /* ---------- Payment actions ---------- */
 
     async function sendMpesaPrompt() {
       const button = $("stk-btn");
       const phoneInput = $("stk-phone");
-
-      const phone = normalizeKenyanPhone(
-        phoneInput.value
-      );
+      const phone = normalizeKenyanPhone(phoneInput.value);
 
       if (!phone) {
         showPaymentStatus(
           "Please enter a valid Kenyan mobile phone number.",
           "warning"
         );
-
         phoneInput.focus();
         return;
       }
@@ -1649,7 +1601,6 @@
           "Order information is unavailable. Please contact the shop.",
           "warning"
         );
-
         return;
       }
 
@@ -1657,31 +1608,28 @@
       button.textContent = "Sending prompt...";
 
       try {
-
-        const response = await API.mpesaStk(
-          activeOrder.id,
-          phone
-        );
+        const response = await API.mpesaStk(activeOrder.id, phone);
 
         activeOrder.customer_phone = phone;
 
         showPaymentStatus(
-          response.message ||
-          "M-Pesa prompt requested. Check your phone."
+          response.message || "M-Pesa prompt requested. Check your phone."
         );
 
         startPaymentPolling(activeOrder);
 
       } catch (error) {
         showPaymentStatus(
-          error.message ||
-          "Unable to send the M-Pesa prompt.",
+          error.message || "Unable to send the M-Pesa prompt.",
           "warning"
         );
 
       } finally {
-        button.disabled = false;
-        button.textContent = "Send M-Pesa prompt";
+        // Do not re-enable the button if the payment already went through
+        if (!redirectTimer) {
+          button.disabled = false;
+          button.textContent = "Send M-Pesa prompt";
+        }
       }
     }
 
@@ -1692,9 +1640,7 @@
       button.textContent = "Connecting...";
 
       try {
-        const response = await API.cardInitiate(
-          activeOrder.id
-        );
+        const response = await API.cardInitiate(activeOrder.id);
 
         if (response.url) {
           window.location.href = response.url;
@@ -1706,29 +1652,30 @@
           "Card payment request initiated. Follow the instructions provided."
         );
 
+        startPaymentPolling(activeOrder);
+
       } catch (error) {
         showPaymentStatus(
-          error.message ||
-          "Unable to initiate card payment.",
+          error.message || "Unable to initiate card payment.",
           "warning"
         );
 
       } finally {
-        button.disabled = false;
-        button.textContent = "Pay with card";
+        if (!redirectTimer) {
+          button.disabled = false;
+          button.textContent = "Pay with card";
+        }
       }
     }
 
+    /* ---------- Order success view ---------- */
+
     function renderOrderSuccess(order, response) {
       const originalPhone = normalizeKenyanPhone(
-        order.customer_phone ||
-        $("customer_phone").value
+        order.customer_phone || $("customer_phone").value
       );
 
-      activeOrder = {
-        ...order,
-        customer_phone: originalPhone
-      };
+      activeOrder = { ...order, customer_phone: originalPhone };
 
       $("checkout").classList.add("hidden");
       $("success").classList.remove("hidden");
@@ -1737,8 +1684,7 @@
         order.order_number || "Order received";
 
       $("success-msg").textContent =
-        response.message ||
-        "Your order has been successfully created.";
+        response.message || "Your order has been successfully created.";
 
       const actions = $("payment-actions");
 
@@ -1753,9 +1699,7 @@
               on your phone.
             </p>
 
-            <label for="stk-phone">
-              M-Pesa phone number
-            </label>
+            <label for="stk-phone">M-Pesa phone number</label>
 
             <input
               type="tel"
@@ -1768,22 +1712,13 @@
               required
             >
 
-            <button type="button" id="stk-btn">
-              Send M-Pesa prompt
-            </button>
+            <button type="button" id="stk-btn">Send M-Pesa prompt</button>
 
-            <p
-              id="payment-result"
-              class="payment-result"
-              aria-live="polite"
-            ></p>
+            <p id="payment-result" class="payment-result" aria-live="polite"></p>
           </div>
         `;
 
-        $("stk-btn").addEventListener(
-          "click",
-          sendMpesaPrompt
-        );
+        $("stk-btn").addEventListener("click", sendMpesaPrompt);
 
         $("stk-phone").addEventListener("keydown", event => {
           if (event.key === "Enter") {
@@ -1802,22 +1737,13 @@
               to complete your card payment.
             </p>
 
-            <button type="button" id="card-btn">
-              Pay with card
-            </button>
+            <button type="button" id="card-btn">Pay with card</button>
 
-            <p
-              id="payment-result"
-              class="payment-result"
-              aria-live="polite"
-            ></p>
+            <p id="payment-result" class="payment-result" aria-live="polite"></p>
           </div>
         `;
 
-        $("card-btn").addEventListener(
-          "click",
-          initiateCardPayment
-        );
+        $("card-btn").addEventListener("click", initiateCardPayment);
 
       } else {
         actions.innerHTML = `
@@ -1834,11 +1760,10 @@
 
       refreshIcons();
 
-      $("success").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+      $("success").scrollIntoView({ behavior: "smooth", block: "start" });
     }
+
+    /* ---------- Place order ---------- */
 
     async function placeOrder(event) {
       event.preventDefault();
@@ -1854,7 +1779,6 @@
         validateCheckout();
 
         submitting = true;
-
         button.disabled = true;
         button.textContent = "Placing your order...";
 
@@ -1865,66 +1789,46 @@
         );
 
         if (!normalizedPhone) {
-          throw new Error(
-            "Please enter a valid Kenyan mobile phone number."
-          );
+          throw new Error("Please enter a valid Kenyan mobile phone number.");
         }
 
         const payload = {
-          customer_name:
-            formData.get("customer_name").trim(),
-
-          customer_phone:
-            normalizedPhone,
-
-          customer_email:
-            formData.get("customer_email").trim() || undefined,
-
-          fulfilment_type:
-            formData.get("fulfilment_type"),
-
-          delivery_address:
-            formData.get("delivery_address").trim() || undefined,
-
-          delivery_notes:
-            formData.get("delivery_notes").trim() || undefined,
-
-          payment_method:
-            formData.get("payment_method"),
+          customer_name: formData.get("customer_name").trim(),
+          customer_phone: normalizedPhone,
+          customer_email: formData.get("customer_email").trim() || undefined,
+          fulfilment_type: formData.get("fulfilment_type"),
+          delivery_address: formData.get("delivery_address").trim() || undefined,
+          delivery_notes: formData.get("delivery_notes").trim() || undefined,
+          payment_method: formData.get("payment_method"),
 
           items: getCartItems().map(item => ({
             product_id: item.product_id,
             quantity: Number(item.quantity)
           })),
 
-          points_redeemed:
-            getRequestedPoints(),
-
-          coupon_code:
-            appliedCoupon?.code || undefined
+          points_redeemed: getRequestedPoints(),
+          coupon_code: appliedCoupon?.code || undefined
         };
 
         const response = await API.createOrder(payload);
 
         if (!response?.order) {
           throw new Error(
-            response?.message ||
-            "The server did not return a valid order."
+            response?.message || "The server did not return a valid order."
           );
         }
 
         renderOrderSuccess(response.order, response);
 
-        if (
-          response.order.payment_method === "cash_on_delivery"
-        ) {
+        // Cash orders have no online payment step, so the basket can be cleared now.
+        // M-Pesa and card baskets are cleared once payment is confirmed.
+        if (response.order.payment_method === "cash_on_delivery") {
           Cart.clear();
         }
 
       } catch (error) {
         showMessage(
-          error.message ||
-          "Unable to place your order. Please try again.",
+          error.message || "Unable to place your order. Please try again.",
           "error"
         );
 
@@ -1939,6 +1843,8 @@
       }
     }
 
+    /* ---------- Events ---------- */
+
     $("apply-coupon").addEventListener("click", () => {
       if (appliedCoupon) {
         removeCoupon();
@@ -1951,33 +1857,26 @@
       if (event.key === "Enter") {
         event.preventDefault();
 
-        if (!appliedCoupon) {
-          applyCoupon();
-        }
+        if (!appliedCoupon) applyCoupon();
       }
     });
 
-    $("points_redeemed").addEventListener("input", () => {
-      renderSummary();
-    });
+    $("points_redeemed").addEventListener("input", renderSummary);
 
-    document.querySelectorAll(
-      'input[name="fulfilment_type"]'
-    ).forEach(input => {
-      input.addEventListener("change", toggleAddress);
-    });
+    document
+      .querySelectorAll('input[name="fulfilment_type"]')
+      .forEach(input => input.addEventListener("change", toggleAddress));
 
-    $("checkout-form").addEventListener(
-      "submit",
-      placeOrder
-    );
+    $("checkout-form").addEventListener("submit", placeOrder);
+
+    window.addEventListener("pagehide", stopPaymentPolling);
+
+    /* ---------- Init ---------- */
 
     async function initializeCheckout() {
       refreshIcons();
 
-      const items = getCartItems();
-
-      if (!items.length) {
+      if (!getCartItems().length) {
         $("checkout").innerHTML = `
           <div class="checkout-card empty-checkout">
             <i data-lucide="shopping-basket"></i>
@@ -2006,7 +1905,6 @@
     }
 
     initializeCheckout();
-
   </script>
 
 </body>
