@@ -1,6 +1,3 @@
-﻿
-'use strict';
-
 const API = {
 
   base: (
@@ -10,18 +7,74 @@ const API = {
     ? 'http://localhost:3000/api'
     : 'https://mawegobookbackend.onrender.com/api',
 
+  timeout: 20000,
+
+  /* ================= AUTHENTICATION ================= */
+
   getToken() {
-    return localStorage.getItem('mb_token');
+    try {
+      return localStorage.getItem('mb_token') || null;
+    } catch {
+      return null;
+    }
+  },
+
+  getRefreshToken() {
+    try {
+      return localStorage.getItem('mb_refresh') || null;
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Stores the refresh token returned by login/register.
+   * (The access token and user are still saved by your existing setAuth() calls.)
+   */
+  storeRefreshToken(data) {
+    if (!data || typeof data !== 'object' || !data.refresh_token) {
+      return;
+    }
+
+    try {
+      localStorage.setItem('mb_refresh', data.refresh_token);
+    } catch (error) {
+      console.error('Refresh token storage error:', error);
+    }
   },
 
   setAuth(token, user) {
-    localStorage.setItem('mb_token', token);
-    localStorage.setItem('mb_user', JSON.stringify(user));
+    if (!token) {
+      this.clearAuth();
+      return;
+    }
+
+    try {
+      localStorage.setItem('mb_token', token);
+      localStorage.setItem('mb_user', JSON.stringify(user || null));
+
+      window.dispatchEvent(new CustomEvent('auth:changed', {
+        detail: { user: user || null }
+      }));
+
+    } catch (error) {
+      console.error('Authentication storage error:', error);
+      throw new Error('Unable to save your login session.');
+    }
   },
 
   clearAuth() {
-    localStorage.removeItem('mb_token');
-    localStorage.removeItem('mb_user');
+    try {
+      localStorage.removeItem('mb_token');
+      localStorage.removeItem('mb_refresh');
+      localStorage.removeItem('mb_user');
+    } catch (error) {
+      console.error('Authentication cleanup error:', error);
+    }
+
+    window.dispatchEvent(new CustomEvent('auth:changed', {
+      detail: { user: null }
+    }));
   },
 
   getUser() {
@@ -34,99 +87,413 @@ const API = {
     }
   },
 
+  isAuthenticated() {
+    return !!this.getToken();
+  },
+
+  /* ================= TOKEN REFRESH ================= */
+
+  _refreshPromise: null,
+
+  /**
+   * Exchanges the refresh token for a new access token and a new refresh token.
+   * Concurrent callers share a single request.
+   */
+  refreshAccessToken() {
+    if (this._refreshPromise) {
+      return this._refreshPromise;
+    }
+
+    const refreshToken = this.getRefreshToken();
+
+    if (!refreshToken) {
+      return Promise.reject(
+        this.createError('No refresh token available.', 401)
+      );
+    }
+
+    const run = async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.timeout);
+
+      try {
+        const response = await fetch(
+          this.base.replace(/\/+$/, '') + '/auth/refresh',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+            signal: controller.signal
+          }
+        );
+
+        let data = null;
+
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+
+        if (!response.ok || !data || !data.token) {
+          throw this.createError(
+            (data && data.error) || 'Session refresh failed.',
+            response.status,
+            data
+          );
+        }
+
+        try {
+          localStorage.setItem('mb_token', data.token);
+
+          if (data.refresh_token) {
+            localStorage.setItem('mb_refresh', data.refresh_token);
+          }
+        } catch (error) {
+          console.error('Token storage error:', error);
+        }
+
+        return data.token;
+
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          throw this.createError('Session refresh timed out.');
+        }
+
+        if (error.status === undefined) {
+          throw this.createError('Unable to refresh your session.');
+        }
+
+        throw error;
+
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    this._refreshPromise = run().finally(() => {
+      this._refreshPromise = null;
+    });
+
+    return this._refreshPromise;
+  },
+
+  /**
+   * Ends the session on the server, then clears local data.
+   * Use this instead of clearAuth() for the Logout button.
+   */
+  async logout() {
+    const refreshToken = this.getRefreshToken();
+
+    try {
+      if (this.getToken() || refreshToken) {
+        await this.request('/auth/logout', {
+          method: 'POST',
+          body: refreshToken ? { refresh_token: refreshToken } : {},
+          timeoutMs: 8000,
+          _retried: true
+        });
+      }
+    } catch (error) {
+      // Always sign out locally, even if the server could not be reached.
+      console.warn('Server logout failed:', error.message);
+    } finally {
+      this.clearAuth();
+    }
+  },
+
+  /* ================= ERROR HANDLING ================= */
+
+  createError(message, status = 0, data = null) {
+    const error = new Error(message);
+
+    error.status = status;
+    error.data = data;
+
+    return error;
+  },
+
+  /* ================= MAIN REQUEST HANDLER ================= */
+
   async request(path, options = {}) {
-    const headers = { ...(options.headers || {}) };
+
+    const {
+      timeoutMs = this.timeout,
+      _retried = false,
+      ...fetchOptions
+    } = options;
+
+    const headers = new Headers(
+      fetchOptions.headers || {}
+    );
 
     const isFormData =
       typeof FormData !== 'undefined' &&
-      options.body instanceof FormData;
+      fetchOptions.body instanceof FormData;
 
-    if (!isFormData && options.body !== undefined) {
-      headers['Content-Type'] =
-        headers['Content-Type'] || 'application/json';
+    if (
+      fetchOptions.body !== undefined &&
+      fetchOptions.body !== null &&
+      !isFormData &&
+      !headers.has('Content-Type')
+    ) {
+      headers.set('Content-Type', 'application/json');
     }
+
+    headers.set('Accept', 'application/json');
 
     const token = this.getToken();
 
     if (token) {
-      headers.Authorization = `Bearer ${token}`;
+      headers.set('Authorization', `Bearer ${token}`);
     }
+
+    let body = fetchOptions.body;
+
+    if (
+      body !== undefined &&
+      body !== null &&
+      !isFormData &&
+      typeof body !== 'string'
+    ) {
+      try {
+        body = JSON.stringify(body);
+      } catch (error) {
+        throw this.createError(
+          'Unable to prepare request data.'
+        );
+      }
+    }
+
+    const controller = new AbortController();
+
+    const externalSignal = fetchOptions.signal;
+
+    let timedOut = false;
+
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
+    const abortExternal = () => controller.abort();
+
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener(
+          'abort',
+          abortExternal,
+          { once: true }
+        );
+      }
+    }
+
+    const url =
+      this.base.replace(/\/+$/, '') +
+      (path.startsWith('/') ? path : '/' + path);
 
     let response;
 
     try {
-      response = await fetch(this.base + path, {
-        ...options,
-        headers,
 
-        body: isFormData
-          ? options.body
-          : options.body !== undefined
-            ? (
-                typeof options.body === 'string'
-                  ? options.body
-                  : JSON.stringify(options.body)
-              )
-            : undefined
+      response = await fetch(url, {
+        ...fetchOptions,
+        headers,
+        body,
+        signal: controller.signal
       });
 
     } catch (networkError) {
-      const error = new Error(
-        'Unable to connect to Mawego Bookshop server. Check that the backend is running.'
+
+      if (timedOut) {
+        throw this.createError(
+          'Request timed out. Please try again.'
+        );
+      }
+
+      if (externalSignal?.aborted) {
+        throw this.createError(
+          'Request was cancelled.'
+        );
+      }
+
+      if (networkError.name === 'AbortError') {
+        throw this.createError(
+          'Request was cancelled.'
+        );
+      }
+
+      const error = this.createError(
+        'Unable to connect to Mawego Bookshop server. Check your internet connection and try again.'
       );
 
       error.cause = networkError;
+
       throw error;
+
+    } finally {
+
+      clearTimeout(timeout);
+
+      if (externalSignal) {
+        externalSignal.removeEventListener(
+          'abort',
+          abortExternal
+        );
+      }
+
     }
 
-    const data = await response.json().catch(() => ({}));
+    /* ================= RESPONSE PARSING ================= */
+
+    let data = null;
+
+    try {
+      const responseText = await response.text();
+
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          data = responseText;
+        }
+      }
+
+    } catch {
+      throw this.createError(
+        'Unable to read the server response.',
+        response.status
+      );
+    }
+
+    /* ================= ERROR RESPONSES ================= */
 
     if (!response.ok) {
-      const error = new Error(
-        data.error ||
-        data.message ||
-        `Request failed (${response.status})`
-      );
 
-      error.status = response.status;
-      error.data = data;
+      if (response.status === 401 && token) {
 
-      throw error;
+        const canRefresh =
+          !_retried &&
+          this.getRefreshToken() &&
+          !/^\/?auth\/(login|register|refresh|logout|forgot-password|reset-password)/.test(path);
+
+        if (canRefresh) {
+          try {
+            await this.refreshAccessToken();
+          } catch (refreshError) {
+
+            // Another tab may already have refreshed the session.
+            const latest = this.getToken();
+
+            if (latest && latest !== token) {
+              return this.request(path, { ...options, _retried: true });
+            }
+
+            // Network or server trouble: keep the session and report the problem.
+            if (![401, 403].includes(refreshError.status)) {
+              throw refreshError;
+            }
+
+            return this._failAuthentication(path, response, data, token);
+          }
+
+          // Refresh worked: repeat the original request once with the new token.
+          return this.request(path, { ...options, _retried: true });
+        }
+
+        this.clearAuth();
+
+        window.dispatchEvent(
+          new CustomEvent('auth:expired')
+        );
+      }
+
+      throw this._buildResponseError(response, data);
     }
 
     return data;
   },
 
-  get(path) {
-    return this.request(path);
+  _buildResponseError(response, data) {
+    const message =
+      (
+        data &&
+        typeof data === 'object' &&
+        (data.error || data.message)
+      ) ||
+      (
+        typeof data === 'string'
+          ? data
+          : `Request failed (${response.status})`
+      );
+
+    const error = this.createError(
+      message,
+      response.status,
+      data
+    );
+
+    error.response = response;
+
+    return error;
   },
 
-  post(path, body = {}) {
+  _failAuthentication(path, response, data) {
+    this.clearAuth();
+
+    window.dispatchEvent(
+      new CustomEvent('auth:expired')
+    );
+
+    throw this._buildResponseError(response, data);
+  },
+
+  /* ================= HTTP METHODS ================= */
+
+  get(path, options = {}) {
     return this.request(path, {
+      ...options,
+      method: 'GET'
+    });
+  },
+
+  post(path, body = {}, options = {}) {
+    return this.request(path, {
+      ...options,
       method: 'POST',
       body
     });
   },
 
-  put(path, body = {}) {
+  put(path, body = {}, options = {}) {
     return this.request(path, {
+      ...options,
       method: 'PUT',
       body
     });
   },
 
-  patch(path, body = {}) {
+  patch(path, body = {}, options = {}) {
     return this.request(path, {
+      ...options,
       method: 'PATCH',
       body
     });
   },
 
-  del(path) {
+  del(path, options = {}) {
     return this.request(path, {
+      ...options,
       method: 'DELETE'
     });
   },
+
+  /* ================= PUBLIC PRODUCTS ================= */
 
   categories() {
     return this.get('/categories');
@@ -150,15 +517,25 @@ const API = {
     return this.get('/settings');
   },
 
-  login(email, password) {
-    return this.post('/auth/login', {
+  /* ================= AUTHENTICATION ================= */
+
+  async login(email, password) {
+    const data = await this.post('/auth/login', {
       email,
       password
     });
+
+    this.storeRefreshToken(data);
+
+    return data;
   },
 
-  register(payload) {
-    return this.post('/auth/register', payload);
+  async register(payload) {
+    const data = await this.post('/auth/register', payload);
+
+    this.storeRefreshToken(data);
+
+    return data;
   },
 
   me() {
@@ -182,6 +559,25 @@ const API = {
     });
   },
 
+  /* ================= SESSIONS ================= */
+
+  mySessions() {
+    return this.get('/auth/sessions');
+  },
+
+  revokeSession(id) {
+    return this.del('/auth/sessions/' + encodeURIComponent(id));
+  },
+
+  logoutAll() {
+    return this.post('/auth/logout-all', {}).then(result => {
+      this.clearAuth();
+      return result;
+    });
+  },
+
+  /* ================= STAFF ================= */
+
   adminStaff() {
     return this.get('/auth/staff');
   },
@@ -196,6 +592,8 @@ const API = {
       body
     );
   },
+
+  /* ================= CUSTOMER ORDERS ================= */
 
   createOrder(payload) {
     return this.post('/orders', payload);
@@ -229,6 +627,8 @@ const API = {
     );
   },
 
+  /* ================= PAYMENTS ================= */
+
   mpesaStk(orderId, phone) {
     return this.post('/payments/mpesa/stk', {
       order_id: orderId,
@@ -241,6 +641,8 @@ const API = {
       order_id: orderId
     });
   },
+
+  /* ================= RECEIPTS ================= */
 
   receiptByOrderId(orderId) {
     return this.get(
@@ -260,6 +662,8 @@ const API = {
     );
   },
 
+  /* ================= PROMOTIONS ================= */
+
   validatePromo(code, subtotal) {
     return this.post('/promos/validate', {
       code,
@@ -274,6 +678,8 @@ const API = {
   adminCreatePromo(body) {
     return this.post('/admin/promos', body);
   },
+
+  /* ================= NOTIFICATIONS ================= */
 
   notifications(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -308,9 +714,13 @@ const API = {
     return this.del('/notifications/clear-all');
   },
 
+  /* ================= ADMIN DASHBOARD ================= */
+
   adminDashboard() {
     return this.get('/admin/dashboard');
   },
+
+  /* ================= ADMIN PRODUCTS ================= */
 
   adminProducts(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -358,6 +768,8 @@ const API = {
     });
   },
 
+  /* ================= ADMIN ORDERS ================= */
+
   adminOrders(params = {}) {
     const q = new URLSearchParams(params).toString();
 
@@ -388,6 +800,8 @@ const API = {
     );
   },
 
+  /* ================= REPORTS ================= */
+
   adminSalesReport(from, to) {
     return this.get(
       `/admin/reports/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
@@ -404,6 +818,8 @@ const API = {
     );
   },
 
+  /* ================= SUPPLIERS ================= */
+
   adminSuppliers() {
     return this.get('/admin/suppliers');
   },
@@ -418,6 +834,8 @@ const API = {
       body
     );
   },
+
+  /* ================= PURCHASE ORDERS ================= */
 
   adminPurchaseOrders() {
     return this.get('/admin/purchase-orders');
@@ -435,6 +853,8 @@ const API = {
       {}
     );
   },
+
+  /* ================= EXPENSES ================= */
 
   adminExpenses(params = {}) {
     const q = new URLSearchParams(params).toString();
@@ -464,6 +884,8 @@ const API = {
       '/admin/expenses/' + encodeURIComponent(id)
     );
   },
+
+  /* ================= NEWSLETTER ================= */
 
   adminSendCampaign(body) {
     return this.post('/admin/newsletter/send', body);
@@ -504,6 +926,8 @@ const API = {
     );
   },
 
+  /* ================= LOYALTY POINTS ================= */
+
   pointsBalance() {
     return this.get('/points/balance');
   },
@@ -516,12 +940,22 @@ const API = {
 
 window.API = API;
 
+
+/* =========================================================
+   MAWEGO BOOKSHOP - IMPROVED CART SYSTEM
+   ========================================================= */
+
 const Cart = {
 
   key: 'mb_cart',
 
+  /* ================= PRODUCT ID ================= */
+
   getProductId(product) {
-    if (!product) return '';
+
+    if (!product || typeof product !== 'object') {
+      return '';
+    }
 
     const id =
       product.product_id ??
@@ -535,8 +969,70 @@ const Cart = {
     return id == null ? '' : String(id);
   },
 
+  /* ================= NORMALIZE PRODUCT ================= */
+
+  normalizeItem(item) {
+
+    if (!item || typeof item !== 'object') {
+      return null;
+    }
+
+    const productId = this.getProductId(item);
+
+    if (!productId) return null;
+
+    const rawPrice = Number(
+      item.price_kes ?? item.price ?? 0
+    );
+
+    const price = Number.isFinite(rawPrice) && rawPrice >= 0
+      ? rawPrice
+      : 0;
+
+    const rawQuantity = Number(item.quantity);
+
+    const quantity = Math.max(
+      1,
+      Math.floor(
+        Number.isFinite(rawQuantity)
+          ? rawQuantity
+          : 1
+      )
+    );
+
+    const rawStock = Number(
+      item.stock_qty ?? item.stock ?? 99
+    );
+
+    const stock = Number.isFinite(rawStock)
+      ? Math.max(0, Math.floor(rawStock))
+      : 99;
+
+    return {
+      ...item,
+
+      product_id: productId,
+
+      name:
+        item.name ||
+        item.product_name ||
+        item.title ||
+        'Unnamed product',
+
+      price_kes: price,
+
+      quantity: Math.min(quantity, stock),
+
+      stock_qty: stock
+    };
+  },
+
+  /* ================= GET CART ================= */
+
   get() {
+
     try {
+
       const stored = JSON.parse(
         localStorage.getItem(this.key) || '[]'
       );
@@ -544,66 +1040,62 @@ const Cart = {
       if (!Array.isArray(stored)) return [];
 
       return stored
-        .map(item => {
-          const productId = this.getProductId(item);
-
-          return {
-            ...item,
-
-            product_id: productId,
-
-            name:
-              item.name ||
-              item.product_name ||
-              item.title ||
-              'Unnamed product',
-
-            price_kes: Number(
-              item.price_kes ?? item.price ?? 0
-            ),
-
-            quantity: Math.max(
-              1,
-              Math.floor(Number(item.quantity) || 1)
-            ),
-
-            stock_qty: Number(
-              item.stock_qty ?? item.stock ?? 99
-            )
-          };
-        })
-        .filter(item => item.product_id);
+        .map(item => this.normalizeItem(item))
+        .filter(item => item && item.stock_qty > 0);
 
     } catch (error) {
+
       console.error('Cart storage error:', error);
+
       return [];
     }
   },
 
+  /* ================= SAVE CART ================= */
+
   save(items) {
+
     try {
+
+      if (!Array.isArray(items)) {
+        throw new Error('Invalid basket data.');
+      }
+
+      const normalized = items
+        .map(item => this.normalizeItem(item))
+        .filter(item => item && item.stock_qty > 0);
+
       localStorage.setItem(
         this.key,
-        JSON.stringify(items)
+        JSON.stringify(normalized)
       );
 
       this.updateBadge();
 
       window.dispatchEvent(
         new CustomEvent('cart:updated', {
-          detail: { items }
+          detail: {
+            items: normalized,
+            count: this.count(),
+            subtotal: this.subtotal()
+          }
         })
       );
 
       return true;
 
     } catch (error) {
+
       console.error('Unable to save basket:', error);
+
       return false;
     }
   },
 
+  /* ================= ADD PRODUCT ================= */
+
   add(product, qty = 1) {
+
     if (!product || typeof product !== 'object') {
       throw new Error('Invalid product.');
     }
@@ -622,15 +1114,15 @@ const Cart = {
       throw new Error('Invalid product price.');
     }
 
-    const rawStock =
-      product.stock_qty ??
-      product.stock ??
-      99;
-
-    const stock = Math.max(
-      0,
-      Number(rawStock) || 0
+    const rawStock = Number(
+      product.stock_qty ?? product.stock ?? 99
     );
+
+    if (!Number.isFinite(rawStock) || rawStock < 0) {
+      throw new Error('Invalid product stock.');
+    }
+
+    const stock = Math.floor(rawStock);
 
     if (stock < 1) {
       throw new Error(
@@ -646,7 +1138,7 @@ const Cart = {
     const items = this.get();
 
     const existing = items.find(
-      item => String(item.product_id) === productId
+      item => item.product_id === productId
     );
 
     if (existing) {
@@ -657,7 +1149,6 @@ const Cart = {
       );
 
       existing.stock_qty = stock;
-
       existing.price_kes = price;
 
       existing.name =
@@ -666,9 +1157,13 @@ const Cart = {
         product.title ||
         existing.name;
 
+      existing.image_url =
+        product.image_url || existing.image_url;
+
     } else {
 
       items.push({
+
         product_id: productId,
 
         name:
@@ -698,6 +1193,7 @@ const Cart = {
         stock_qty: stock,
 
         quantity: Math.min(quantity, stock)
+
       });
 
     }
@@ -708,54 +1204,68 @@ const Cart = {
       );
     }
 
-    return items;
+    return this.get();
   },
 
+  /* ================= UPDATE QUANTITY ================= */
+
   updateQty(productId, quantity) {
+
     const id = String(productId);
 
-    const items = this.get().map(item => {
+    const requested = Math.max(
+      1,
+      Math.floor(Number(quantity) || 1)
+    );
 
-      if (String(item.product_id) !== id) {
-        return item;
-      }
+    const items = this.get();
 
-      const requested = Math.max(
-        1,
-        Math.floor(Number(quantity) || 1)
-      );
+    const item = items.find(
+      product => product.product_id === id
+    );
 
-      const stock = Math.max(
-        1,
-        Number(item.stock_qty) || 99
-      );
+    if (!item) return false;
 
-      item.quantity = Math.min(
-        requested,
-        stock
-      );
+    const stock = Math.max(
+      0,
+      Number(item.stock_qty)
+    );
 
-      return item;
-    });
+    if (stock < 1) {
+      return this.remove(id);
+    }
+
+    item.quantity = Math.min(
+      requested,
+      stock
+    );
 
     return this.save(items);
   },
 
+  /* ================= REMOVE PRODUCT ================= */
+
   remove(productId) {
+
     const id = String(productId);
 
     return this.save(
       this.get().filter(
-        item => String(item.product_id) !== id
+        item => item.product_id !== id
       )
     );
   },
+
+  /* ================= CLEAR CART ================= */
 
   clear() {
     return this.save([]);
   },
 
+  /* ================= CART COUNT ================= */
+
   count() {
+
     return this.get().reduce(
       (sum, item) =>
         sum + Number(item.quantity || 0),
@@ -763,7 +1273,10 @@ const Cart = {
     );
   },
 
+  /* ================= SUBTOTAL ================= */
+
   subtotal() {
+
     return this.get().reduce(
       (sum, item) =>
         sum +
@@ -773,7 +1286,16 @@ const Cart = {
     );
   },
 
+  /* ================= CART TOTAL ITEMS ================= */
+
+  totalItems() {
+    return this.get().length;
+  },
+
+  /* ================= CART BADGE ================= */
+
   updateBadge() {
+
     const count = this.count();
 
     document.querySelectorAll('.cart-count').forEach(el => {
@@ -784,6 +1306,11 @@ const Cart = {
         ? 'inline-flex'
         : 'none';
 
+      el.setAttribute(
+        'aria-label',
+        `${count} items in basket`
+      );
+
     });
   }
 
@@ -791,8 +1318,20 @@ const Cart = {
 
 window.Cart = Cart;
 
+
+/* =========================================================
+   MAWEGO BOOKSHOP - UTILITY FUNCTIONS
+   ========================================================= */
+
+/* ================= KENYAN CURRENCY ================= */
+
 function formatKes(amount) {
-  return 'KES ' + Number(amount).toLocaleString(
+
+  const value = Number(amount);
+
+  return 'KES ' + (
+    Number.isFinite(value) ? value : 0
+  ).toLocaleString(
     'en-KE',
     {
       maximumFractionDigits: 0
@@ -800,7 +1339,11 @@ function formatKes(amount) {
   );
 }
 
+
+/* ================= HTML ESCAPING ================= */
+
 function escapeHtml(value) {
+
   if (value == null) return '';
 
   return String(value)
@@ -809,14 +1352,50 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+
 }
+
 
 window.formatKes = formatKes;
 window.escapeHtml = escapeHtml;
 
+
+/* =========================================================
+   CROSS-TAB CART SYNCHRONIZATION
+   ========================================================= */
+
+window.addEventListener('storage', event => {
+
+  if (event.key === Cart.key) {
+
+    Cart.updateBadge();
+
+    window.dispatchEvent(
+      new CustomEvent('cart:updated', {
+        detail: {
+          items: Cart.get(),
+          count: Cart.count(),
+          subtotal: Cart.subtotal()
+        }
+      })
+    );
+
+  }
+
+});
+
+
+/* =========================================================
+   INITIALIZATION
+   ========================================================= */
+
 function initializeMawegoCart() {
 
   Cart.updateBadge();
+
+  console.info(
+    'Mawego Bookshop API and Cart initialized successfully.'
+  );
 
 }
 
@@ -824,7 +1403,8 @@ if (document.readyState === 'loading') {
 
   document.addEventListener(
     'DOMContentLoaded',
-    initializeMawegoCart
+    initializeMawegoCart,
+    { once: true }
   );
 
 } else {
