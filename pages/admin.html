@@ -1109,6 +1109,7 @@ function openStockModal(p) {
     await API.adminAdjustStock(p.id, { change_qty: c, reason: $('#st-reason').value, notes: $('#st-notes').value });
     closeModal(); toast('Stock updated'); route();
   });
+  }
 
 function promoStatus(c) {
   const now = Date.now();
@@ -2241,7 +2242,6 @@ document.addEventListener('keydown', (e) => {
 
 icons();
 if (isStaffUser(API.getUser())) showApp(); else showLogin();
-}
 })();
 </script>
 </body>
