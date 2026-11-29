@@ -593,6 +593,21 @@ const API = {
     return this.get('/auth/me');
   },
 
+  uploadProfileImage(file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    return this.request('/auth/profile-image', {
+      method: 'POST',
+      body: formData,
+      timeoutMs: 60000
+    });
+  },
+
+  removeProfileImage() {
+    return this.del('/auth/profile-image');
+  },
+
   myOrders() {
     return this.get('/auth/my-orders');
   },

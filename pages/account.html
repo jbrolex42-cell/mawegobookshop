@@ -210,6 +210,49 @@
       place-items: center;
       font-size: 1.5rem;
       font-weight: 800;
+      overflow: hidden;
+    }
+
+    .account-avatar img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .profile-photo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+
+    .profile-photo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .profile-photo-actions button {
+      border: 0;
+      background: transparent;
+      color: var(--account-primary, #08734e);
+      font: inherit;
+      font-size: .72rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .profile-photo-actions button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .profile-photo-input {
+      display: none;
     }
 
     .account-profile h1 {
@@ -1433,6 +1476,25 @@
       .toUpperCase() || 'C';
   }
 
+  function getProfileImageUrl(user) {
+    const imageUrl = String(user?.profile_image_url || '').trim();
+
+    if (!imageUrl) return '';
+
+    if (/^https?:\/\//i.test(imageUrl)) {
+      return imageUrl;
+    }
+
+    const apiBase = String(API.base || '').replace(/\/api\/?$/i, '');
+    return `${apiBase}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+  }
+
+  function updateStoredUser(user) {
+    if (user && API.getToken()) {
+      API.setAuth(API.getToken(), user);
+    }
+  }
+
   function getStatusClass(status) {
     const normalized = String(status || 'pending')
       .toLowerCase()
@@ -1995,8 +2057,25 @@
 
         <div class="account-profile">
 
-          <div class="account-avatar">
-            ${escapeHtml(getInitial(user))}
+          <div class="profile-photo-wrap">
+            <div class="account-avatar">
+              ${getProfileImageUrl(user)
+                ? `<img src="${escapeHtml(getProfileImageUrl(user))}" alt="Your profile picture">`
+                : escapeHtml(getInitial(user))}
+            </div>
+
+            <div class="profile-photo-actions">
+              <button type="button" id="change-profile-photo">Change photo</button>
+              ${user.profile_image_url
+                ? '<button type="button" id="remove-profile-photo">Remove</button>'
+                : ''}
+              <input
+                type="file"
+                id="profile-photo-input"
+                class="profile-photo-input"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+              >
+            </div>
           </div>
 
           <div>
@@ -2053,7 +2132,95 @@
     refreshIcons();
   }
 
+  async function handleProfilePhotoSelection(event) {
+    const input = event.target;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) {
+      toast('Choose a JPG, PNG, WebP, or GIF image.', 'error');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast('Your profile picture must be 5 MB or smaller.', 'error');
+      input.value = '';
+      return;
+    }
+
+    const changeButton = $('change-profile-photo');
+    const removeButton = $('remove-profile-photo');
+
+    if (changeButton) {
+      changeButton.disabled = true;
+      changeButton.textContent = 'Uploading...';
+    }
+    if (removeButton) removeButton.disabled = true;
+
+    try {
+      const result = await API.uploadProfileImage(file);
+      if (!result?.user) {
+        throw new Error('The server did not return your updated profile.');
+      }
+
+      updateStoredUser(result.user);
+      renderDashboard(result.user);
+      toast(result.message || 'Profile picture updated successfully.', 'success');
+    } catch (error) {
+      toast(error.message || 'Unable to upload your profile picture.', 'error');
+      if (changeButton) {
+        changeButton.disabled = false;
+        changeButton.textContent = 'Change photo';
+      }
+      if (removeButton) removeButton.disabled = false;
+    } finally {
+      input.value = '';
+    }
+  }
+
+  async function removeProfilePhoto() {
+    const confirmed = window.confirm('Remove your profile picture?');
+    if (!confirmed) return;
+
+    const changeButton = $('change-profile-photo');
+    const removeButton = $('remove-profile-photo');
+
+    if (changeButton) changeButton.disabled = true;
+    if (removeButton) {
+      removeButton.disabled = true;
+      removeButton.textContent = 'Removing...';
+    }
+
+    try {
+      const result = await API.removeProfileImage();
+      if (!result?.user) {
+        throw new Error('The server did not return your updated profile.');
+      }
+
+      updateStoredUser(result.user);
+      renderDashboard(result.user);
+      toast(result.message || 'Profile picture removed.', 'success');
+    } catch (error) {
+      toast(error.message || 'Unable to remove your profile picture.', 'error');
+      if (changeButton) changeButton.disabled = false;
+      if (removeButton) {
+        removeButton.disabled = false;
+        removeButton.textContent = 'Remove';
+      }
+    }
+  }
+
   function bindDashboardEvents() {
+
+    $('change-profile-photo')?.addEventListener('click', () => {
+      $('profile-photo-input')?.click();
+    });
+
+    $('profile-photo-input')?.addEventListener('change', handleProfilePhotoSelection);
+
+    $('remove-profile-photo')?.addEventListener('click', removeProfilePhoto);
 
     $('logout')?.addEventListener('click', logout);
 
@@ -2299,7 +2466,7 @@
   }
 
   async function showAccount(options = {}) {
-    const user = getUser();
+    let user = getUser();
 
     if (!user) {
       showAuth();
@@ -2324,6 +2491,14 @@
     refreshIcons();
 
     try {
+
+      // Fetch the current database profile so profile-picture changes made on
+      // another device/session are reflected when this page is opened/refreshed.
+      const profileResponse = await API.me();
+      if (profileResponse?.user) {
+        user = profileResponse.user;
+        updateStoredUser(user);
+      }
 
       await Promise.all([
         loadOrders(),
