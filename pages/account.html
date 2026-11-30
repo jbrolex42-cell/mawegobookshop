@@ -2492,8 +2492,6 @@
 
     try {
 
-      // Fetch the current database profile so profile-picture changes made on
-      // another device/session are reflected when this page is opened/refreshed.
       const profileResponse = await API.me();
       if (profileResponse?.user) {
         user = profileResponse.user;

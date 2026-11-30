@@ -1125,8 +1125,6 @@
     let redirectTimer = null;
     let submitting = false;
 
-    /* ---------- Helpers ---------- */
-
     function refreshIcons() {
       if (window.lucide?.createIcons) {
         window.lucide.createIcons();
@@ -1187,8 +1185,6 @@
     function clearMessage() {
       $("msg").innerHTML = "";
     }
-
-    /* ---------- Cart and totals ---------- */
 
     function getCartItems() {
       return Cart.get() || [];
@@ -1291,8 +1287,6 @@
       renderSummary();
     }
 
-    /* ---------- Reward points ---------- */
-
     async function loadPoints() {
       if (!API.getUser()) return;
 
@@ -1330,8 +1324,6 @@
 
       input.value = points;
     }
-
-    /* ---------- Coupons ---------- */
 
     async function applyCoupon() {
       const input = $("coupon-code");
@@ -1409,8 +1401,6 @@
       renderSummary();
     }
 
-    /* ---------- Validation ---------- */
-
     function validateCheckout() {
       const name = $("customer_name").value.trim();
       const phone = $("customer_phone").value.trim();
@@ -1441,15 +1431,12 @@
       validatePoints();
     }
 
-    /* ---------- Redirect back to the shop ---------- */
-
     function redirectToShop() {
       if (redirectTimer) {
         clearInterval(redirectTimer);
         redirectTimer = null;
       }
 
-      // replace() keeps the finished checkout out of the back-button history
       window.location.replace(SHOP_URL);
     }
 
@@ -1472,8 +1459,6 @@
         $("redirect-count").textContent = remaining;
       }, 1000);
     }
-
-    /* ---------- Payment status ---------- */
 
     function showPaymentStatus(message, type = "info") {
       const result = $("payment-result");
@@ -1500,7 +1485,6 @@
       stopPaymentPolling();
       Cart.clear();
 
-      // Prevent a second payment request while we leave the page
       ["stk-btn", "card-btn", "stk-phone"].forEach(id => {
         const el = $(id);
         if (el) el.disabled = true;
@@ -1580,8 +1564,6 @@
       }, PAYMENT_POLL_INTERVAL);
     }
 
-    /* ---------- Payment actions ---------- */
-
     async function sendMpesaPrompt() {
       const button = $("stk-btn");
       const phoneInput = $("stk-phone");
@@ -1625,7 +1607,7 @@
         );
 
       } finally {
-        // Do not re-enable the button if the payment already went through
+
         if (!redirectTimer) {
           button.disabled = false;
           button.textContent = "Send M-Pesa prompt";
@@ -1667,8 +1649,6 @@
         }
       }
     }
-
-    /* ---------- Order success view ---------- */
 
     function renderOrderSuccess(order, response) {
       const originalPhone = normalizeKenyanPhone(
@@ -1763,8 +1743,6 @@
       $("success").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
-    /* ---------- Place order ---------- */
-
     async function placeOrder(event) {
       event.preventDefault();
 
@@ -1820,8 +1798,6 @@
 
         renderOrderSuccess(response.order, response);
 
-        // Cash orders have no online payment step, so the basket can be cleared now.
-        // M-Pesa and card baskets are cleared once payment is confirmed.
         if (response.order.payment_method === "cash_on_delivery") {
           Cart.clear();
         }
@@ -1842,8 +1818,6 @@
         }
       }
     }
-
-    /* ---------- Events ---------- */
 
     $("apply-coupon").addEventListener("click", () => {
       if (appliedCoupon) {
@@ -1870,8 +1844,6 @@
     $("checkout-form").addEventListener("submit", placeOrder);
 
     window.addEventListener("pagehide", stopPaymentPolling);
-
-    /* ---------- Init ---------- */
 
     async function initializeCheckout() {
       refreshIcons();
