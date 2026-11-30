@@ -5,12 +5,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#126b45">
-  <meta name="description" content="Read the Mawego Bookshop privacy notice and learn how we handle your personal information, orders and payments.">
+
+  <meta
+    name="description"
+    content="Read the Mawego Bookshop privacy notice and learn how we handle your personal information, orders and payments."
+  >
+
+  <meta name="robots" content="index, follow">
 
   <title>Privacy Notice | Mawego Bookshop</title>
 
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  >
+
+  <script src="https://unpkg.com/lucide@0.469.0" defer></script>
 
   <style>
     :root {
@@ -21,40 +37,68 @@
       --privacy-muted: #68776e;
       --privacy-border: #e4ebe6;
       --privacy-background: #f5f8f6;
+      --privacy-white: #ffffff;
+      --privacy-gold: #e8b85c;
+
+      --privacy-radius: 15px;
+      --privacy-shadow: 0 8px 25px rgba(25, 55, 36, .04);
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
     html {
       scroll-behavior: smooth;
+      scroll-padding-top: 100px;
     }
 
     body {
+      min-height: 100vh;
       margin: 0;
+
       color: var(--privacy-ink);
       background: var(--privacy-background);
-      font-family: Inter, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", Roboto, Arial, sans-serif;
+
+      font-family: "DM Sans", Inter, -apple-system,
+        BlinkMacSystemFont, "Segoe UI", sans-serif;
+
       line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
     }
 
     a {
       color: var(--privacy-green);
     }
 
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--privacy-gold);
+      outline-offset: 4px;
+    }
+
     .privacy-header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.96);
+      z-index: 50;
+
+      background: rgba(255, 255, 255, .96);
       border-bottom: 1px solid var(--privacy-border);
-      backdrop-filter: blur(12px);
+
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
     }
 
     .privacy-header-inner {
-      min-height: 70px;
+      min-height: 72px;
+
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -65,29 +109,38 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
+
       color: var(--privacy-dark);
+
       font-size: 19px;
       font-weight: 850;
-      letter-spacing: -0.6px;
+      letter-spacing: -.6px;
+
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .privacy-logo-mark {
-      width: 39px;
-      height: 39px;
+      width: 41px;
+      height: 41px;
+      flex-shrink: 0;
+
       display: grid;
       place-items: center;
-      color: #fff;
+
+      color: white;
       background: var(--privacy-green);
-      border-radius: 11px;
+      border-radius: 12px;
+
+      box-shadow: 0 5px 13px rgba(18, 107, 69, .16);
     }
 
     .privacy-logo-mark svg {
-      width: 21px;
-      height: 21px;
+      width: 22px;
+      height: 22px;
     }
 
-    .privacy-logo span:last-child {
+    .privacy-logo-accent {
       color: var(--privacy-green);
     }
 
@@ -98,17 +151,27 @@
     }
 
     .privacy-nav a {
+      min-height: 40px;
+
       display: inline-flex;
       align-items: center;
       gap: 7px;
+
+      padding: 8px 12px;
+
       color: #425248;
+      border-radius: 9px;
+
       font-size: 13px;
-      font-weight: 650;
+      font-weight: 700;
       text-decoration: none;
+
+      transition: background .2s ease, color .2s ease;
     }
 
     .privacy-nav a:hover {
       color: var(--privacy-green);
+      background: var(--privacy-soft);
     }
 
     .privacy-nav svg {
@@ -117,25 +180,60 @@
     }
 
     .privacy-main {
-      width: min(900px, calc(100% - 32px));
+      width: min(1050px, calc(100% - 32px));
       margin: 0 auto;
-      padding: 55px 0 75px;
+      padding: 45px 0 75px;
     }
 
     .privacy-hero {
-      padding: 35px 38px;
-      background: linear-gradient(135deg, #0c4930, #168253);
-      border-radius: 18px;
-      color: #fff;
-      box-shadow: 0 15px 35px rgba(12, 73, 48, 0.12);
+      position: relative;
+      overflow: hidden;
+
+      padding: 42px;
+
+      color: white;
+
+      background: linear-gradient(
+        135deg,
+        #0c4930,
+        #126b45 65%,
+        #168253
+      );
+
+      border-radius: 19px;
+      box-shadow: 0 15px 35px rgba(12, 73, 48, .12);
+
+      animation: privacyAppear .55s ease both;
+    }
+
+    .privacy-hero::after {
+      content: "";
+
+      position: absolute;
+      width: 260px;
+      height: 260px;
+
+      right: -90px;
+      top: -125px;
+
+      border: 40px solid rgba(255, 255, 255, .075);
+      border-radius: 50%;
+
+      pointer-events: none;
     }
 
     .privacy-hero-label {
+      position: relative;
+      z-index: 1;
+
       display: inline-flex;
       align-items: center;
       gap: 8px;
+
       margin-bottom: 15px;
+
       color: #d6f3e2;
+
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 1.3px;
@@ -143,87 +241,135 @@
     }
 
     .privacy-hero-label svg {
-      width: 17px;
-      height: 17px;
+      width: 18px;
+      height: 18px;
     }
 
     .privacy-hero h1 {
+      position: relative;
+      z-index: 1;
+
       margin: 0;
-      font-size: clamp(29px, 5vw, 43px);
+
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(32px, 5vw, 46px);
+      font-weight: 800;
       line-height: 1.15;
       letter-spacing: -1.3px;
     }
 
     .privacy-hero p {
+      position: relative;
+      z-index: 1;
+
       max-width: 610px;
-      margin: 14px 0 0;
+      margin: 15px 0 0;
+
       color: #e0f2e7;
+
       font-size: 14px;
-      line-height: 1.8;
+      line-height: 1.9;
     }
 
     .privacy-content {
       display: grid;
-      grid-template-columns: 215px minmax(0, 1fr);
-      gap: 25px;
+      grid-template-columns: 225px minmax(0, 1fr);
       align-items: start;
+      gap: 24px;
+
       margin-top: 28px;
     }
 
     .privacy-sidebar {
       position: sticky;
-      top: 95px;
-      padding: 20px;
-      background: #fff;
+      top: 96px;
+
+      padding: 21px;
+
+      background: white;
       border: 1px solid var(--privacy-border);
-      border-radius: 13px;
+      border-radius: 14px;
+
+      box-shadow: var(--privacy-shadow);
     }
 
     .privacy-sidebar h2 {
-      margin: 0 0 13px;
+      margin: 0 0 14px;
+
       color: var(--privacy-dark);
-      font-size: 12px;
+
+      font-size: 11px;
       font-weight: 850;
-      letter-spacing: 0.8px;
+      letter-spacing: .9px;
       text-transform: uppercase;
+    }
+
+    .privacy-sidebar nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .privacy-sidebar a {
       display: block;
-      padding: 8px 0;
+
+      padding: 9px 11px;
+
       color: var(--privacy-muted);
+      border-left: 2px solid transparent;
+      border-radius: 0 7px 7px 0;
+
       font-size: 12px;
       font-weight: 600;
+      line-height: 1.5;
+
       text-decoration: none;
+
+      transition:
+        background .2s ease,
+        color .2s ease,
+        border-color .2s ease;
     }
 
-    .privacy-sidebar a:hover {
+    .privacy-sidebar a:hover,
+    .privacy-sidebar a.active {
       color: var(--privacy-green);
+      background: var(--privacy-soft);
+      border-left-color: var(--privacy-green);
     }
 
     .privacy-document {
       min-width: 0;
-      padding: 32px;
-      background: #fff;
+
+      padding: 34px;
+
+      background: white;
       border: 1px solid var(--privacy-border);
-      border-radius: 15px;
-      box-shadow: 0 8px 25px rgba(25, 55, 36, 0.035);
+      border-radius: 16px;
+
+      box-shadow: var(--privacy-shadow);
     }
 
     .privacy-intro {
       margin: 0 0 25px;
-      padding: 17px 19px;
-      background: var(--privacy-soft);
-      border-left: 3px solid var(--privacy-green);
-      border-radius: 7px;
+      padding: 19px 20px;
+
       color: #365444;
+      background: var(--privacy-soft);
+
+      border-left: 4px solid var(--privacy-green);
+      border-radius: 8px;
+
       font-size: 13px;
+      line-height: 1.9;
     }
 
     .privacy-section {
-      padding: 23px 0;
+      padding: 25px 0;
+
       border-bottom: 1px solid var(--privacy-border);
-      scroll-margin-top: 100px;
+
+      scroll-margin-top: 105px;
     }
 
     .privacy-section:first-of-type {
@@ -237,26 +383,32 @@
     .privacy-section h2 {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin: 0 0 12px;
+      gap: 11px;
+
+      margin: 0 0 13px;
+
       color: var(--privacy-dark);
+
       font-size: 17px;
       font-weight: 800;
-      letter-spacing: -0.3px;
+      letter-spacing: -.35px;
     }
 
     .privacy-section h2 svg {
-      width: 19px;
-      height: 19px;
+      width: 20px;
+      height: 20px;
       flex: 0 0 auto;
+
       color: var(--privacy-green);
     }
 
     .privacy-section p {
-      margin: 0 0 11px;
+      margin: 0 0 12px;
+
       color: #59685f;
+
       font-size: 13px;
-      line-height: 1.85;
+      line-height: 1.95;
     }
 
     .privacy-section p:last-child {
@@ -264,64 +416,92 @@
     }
 
     .privacy-section ul {
-      margin: 10px 0 0;
-      padding-left: 21px;
+      margin: 12px 0 14px;
+      padding-left: 22px;
+
       color: #59685f;
+
       font-size: 13px;
-      line-height: 1.9;
+      line-height: 2;
+    }
+
+    .privacy-section li {
+      padding-left: 3px;
+      margin-bottom: 3px;
+    }
+
+    .privacy-section li::marker {
+      color: var(--privacy-green);
     }
 
     .privacy-contact {
       margin-top: 25px;
-      padding: 22px;
+      padding: 24px;
+
       background: #f7faf8;
       border: 1px solid var(--privacy-border);
-      border-radius: 12px;
+      border-radius: 13px;
     }
 
     .privacy-contact h2 {
       margin: 0 0 8px;
+
       color: var(--privacy-dark);
-      font-size: 16px;
+
+      font-size: 17px;
+      font-weight: 800;
     }
 
     .privacy-contact p {
       margin: 0;
+
       color: var(--privacy-muted);
+
       font-size: 13px;
+      line-height: 1.8;
     }
 
     .privacy-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+
       margin-top: 20px;
     }
 
     .privacy-actions a {
+      min-height: 44px;
+      padding: 11px 17px;
+
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 42px;
-      padding: 10px 16px;
+
+      color: var(--privacy-dark);
+      background: white;
+
       border: 1px solid var(--privacy-border);
       border-radius: 9px;
-      color: var(--privacy-dark);
-      background: #fff;
+
       font-size: 12px;
-      font-weight: 750;
+      font-weight: 800;
       text-decoration: none;
-      transition: background 0.2s, border-color 0.2s;
+
+      transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
     }
 
     .privacy-actions a:hover {
       background: var(--privacy-soft);
       border-color: #b7d9c4;
+      transform: translateY(-2px);
     }
 
     .privacy-actions a.primary {
-      color: #fff;
+      color: white;
       background: var(--privacy-green);
       border-color: var(--privacy-green);
     }
@@ -336,35 +516,64 @@
     }
 
     .privacy-footer {
-      padding: 23px 16px;
+      padding: 24px 16px;
+
+      background: white;
       border-top: 1px solid var(--privacy-border);
-      background: #fff;
-      text-align: center;
+    }
+
+    .privacy-footer-inner {
+      width: min(1050px, 100%);
+      margin: auto;
+
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
     }
 
     .privacy-footer p {
       margin: 0;
+
       color: var(--privacy-muted);
-      font-size: 11px;
+      font-size: 12px;
     }
 
     .privacy-footer a {
-      font-weight: 750;
+      color: var(--privacy-green);
+      font-weight: 800;
       text-decoration: none;
     }
 
-    @media (max-width: 700px) {
+    .privacy-footer a:hover {
+      text-decoration: underline;
+    }
+
+    @keyframes privacyAppear {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 760px) {
       .privacy-main {
-        padding: 30px 0 45px;
+        padding: 32px 0 50px;
       }
 
       .privacy-hero {
-        padding: 27px 23px;
+        padding: 31px 25px;
       }
 
       .privacy-content {
         grid-template-columns: 1fr;
-        gap: 15px;
+        gap: 16px;
       }
 
       .privacy-sidebar {
@@ -374,29 +583,58 @@
       .privacy-sidebar nav {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 12px;
+        gap: 3px 12px;
       }
 
       .privacy-document {
-        padding: 24px 20px;
+        padding: 27px 23px;
       }
     }
 
-    @media (max-width: 420px) {
+    @media (max-width: 460px) {
       .privacy-header-inner {
-        min-height: 62px;
+        min-height: 64px;
       }
 
       .privacy-logo {
+        gap: 8px;
         font-size: 16px;
       }
 
+      .privacy-logo-mark {
+        width: 36px;
+        height: 36px;
+      }
+
+      .privacy-nav {
+        gap: 5px;
+      }
+
       .privacy-nav a {
+        padding: 8px;
         font-size: 12px;
       }
 
       .privacy-main {
-        width: calc(100% - 22px);
+        width: calc(100% - 24px);
+        padding: 25px 0 40px;
+      }
+
+      .privacy-hero {
+        padding: 27px 20px;
+        border-radius: 15px;
+      }
+
+      .privacy-hero h1 {
+        font-size: 34px;
+      }
+
+      .privacy-hero p {
+        font-size: 13px;
+      }
+
+      .privacy-sidebar {
+        padding: 17px;
       }
 
       .privacy-sidebar nav {
@@ -404,7 +642,19 @@
       }
 
       .privacy-document {
-        padding: 21px 16px;
+        padding: 22px 17px;
+      }
+
+      .privacy-intro {
+        padding: 15px;
+      }
+
+      .privacy-section {
+        padding: 22px 0;
+      }
+
+      .privacy-section h2 {
+        font-size: 16px;
       }
 
       .privacy-actions {
@@ -414,11 +664,21 @@
       .privacy-actions a {
         width: 100%;
       }
+
+      .privacy-footer-inner {
+        justify-content: center;
+        text-align: center;
+      }
     }
 
     @media print {
+      @page {
+        margin: 18mm;
+      }
+
       body {
-        background: #fff;
+        color: #111;
+        background: white;
       }
 
       .privacy-header,
@@ -430,14 +690,21 @@
 
       .privacy-main {
         width: 100%;
+        margin: 0;
         padding: 0;
       }
 
       .privacy-hero {
-        color: #000;
-        background: #fff;
-        border: 1px solid #ddd;
+        padding: 15px 0;
+        color: #111;
+        background: white;
+        border-bottom: 1px solid #ddd;
+        border-radius: 0;
         box-shadow: none;
+      }
+
+      .privacy-hero h1 {
+        color: #111;
       }
 
       .privacy-hero p,
@@ -447,10 +714,11 @@
 
       .privacy-content {
         display: block;
+        margin-top: 15px;
       }
 
       .privacy-document {
-        padding: 15px 0;
+        padding: 10px 0;
         border: 0;
         box-shadow: none;
       }
@@ -458,86 +726,137 @@
       .privacy-section {
         break-inside: avoid;
       }
+
+      .privacy-contact {
+        break-inside: avoid;
+      }
+
+      a {
+        color: #111;
+        text-decoration: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
 
 <body>
 
+  <!-- HEADER -->
   <header class="privacy-header">
+
     <div class="container privacy-header-inner">
-      <a href="/" class="privacy-logo" aria-label="Mawego Bookshop home">
+
+      <a
+        href="/"
+        class="privacy-logo"
+        aria-label="Mawego Bookshop home"
+      >
+
         <span class="privacy-logo-mark" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 7v14"></path>
-            <path d="M3 18V5a2 2 0 0 1 2-2h3a4 4 0 0 1 4 4 4 4 0 0 1 4-4h3a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1h-4a4 4 0 0 0-4 2 4 4 0 0 0-4-2H4a1 1 0 0 1-1-1z"></path>
-          </svg>
+          <i data-lucide="book-open"></i>
         </span>
-        Mawego <span>Bookshop</span>
+
+        Mawego <span class="privacy-logo-accent">Bookshop</span>
+
       </a>
 
       <nav class="privacy-nav" aria-label="Main navigation">
+
         <a href="/">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="m3 10 9-7 9 7"></path>
-            <path d="M5 9v12h14V9"></path>
-          </svg>
+          <i data-lucide="store" aria-hidden="true"></i>
           Shop
         </a>
+
       </nav>
+
     </div>
+
   </header>
 
+  <!-- MAIN -->
   <main class="privacy-main">
 
+    <!-- HERO -->
     <section class="privacy-hero">
+
       <div class="privacy-hero-label">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
-          <path d="m9 12 2 2 4-4"></path>
-        </svg>
+        <i data-lucide="shield-check" aria-hidden="true"></i>
         Your privacy matters
       </div>
 
       <h1>Privacy Notice</h1>
 
       <p>
-        We respect your privacy and are committed to handling your personal
-        information responsibly when you browse, shop or create an account
-        with Mawego Bookshop.
+        We respect your privacy and are committed to handling your
+        personal information responsibly when you browse, shop or
+        create an account with Mawego Bookshop.
       </p>
+
     </section>
 
+    <!-- DOCUMENT LAYOUT -->
     <div class="privacy-content">
 
+      <!-- TABLE OF CONTENTS -->
       <aside class="privacy-sidebar">
+
         <h2>On this page</h2>
+
         <nav aria-label="Privacy notice sections">
+
           <a href="#information">Information we collect</a>
+
           <a href="#usage">How we use information</a>
+
           <a href="#payments">Payments and security</a>
+
           <a href="#orders">Orders and accounts</a>
+
           <a href="#sharing">Information sharing</a>
+
           <a href="#retention">Data retention</a>
+
           <a href="#your-rights">Your choices and rights</a>
+
           <a href="#contact">Contact us</a>
+
         </nav>
+
       </aside>
 
+      <!-- PRIVACY DOCUMENT -->
       <article class="privacy-document">
 
         <p class="privacy-intro">
-          This notice explains what information may be collected through our
-          website, why it is used and how you can contact us about your
-          personal information.
+          This notice explains what information may be collected
+          through our website, why it is used and how you can contact
+          us about your personal information.
         </p>
 
+        <!-- SECTION 1 -->
         <section class="privacy-section" id="information">
-          <h2>Information we collect</h2>
+
+          <h2>
+            <i data-lucide="database" aria-hidden="true"></i>
+            Information we collect
+          </h2>
+
           <p>
             When you place an order or use our services, we may collect
             information such as:
           </p>
+
           <ul>
             <li>Your name and contact telephone number.</li>
             <li>Your email address, where provided.</li>
@@ -545,15 +864,27 @@
             <li>Order details, purchased products and transaction references.</li>
             <li>Account information when you register or sign in.</li>
           </ul>
+
           <p>
-            We may also receive basic technical information needed to operate
-            and protect the website.
+            We may also receive basic technical information needed to
+            operate and protect the website.
           </p>
+
         </section>
 
+        <!-- SECTION 2 -->
         <section class="privacy-section" id="usage">
-          <h2>How we use your information</h2>
-          <p>We use the information collected for legitimate shop operations, including:</p>
+
+          <h2>
+            <i data-lucide="workflow" aria-hidden="true"></i>
+            How we use your information
+          </h2>
+
+          <p>
+            We use the information collected for legitimate shop
+            operations, including:
+          </p>
+
           <ul>
             <li>Processing and managing customer orders.</li>
             <li>Arranging delivery or shop collection.</li>
@@ -563,140 +894,296 @@
             <li>Protecting the website against fraud and misuse.</li>
             <li>Improving our products and shopping experience.</li>
           </ul>
+
         </section>
 
+        <!-- SECTION 3 -->
         <section class="privacy-section" id="payments">
-          <h2>Payments and security</h2>
+
+          <h2>
+            <i data-lucide="shield-check" aria-hidden="true"></i>
+            Payments and security
+          </h2>
+
           <p>
-            Payments may be processed through supported payment providers,
-            including M-Pesa and card payment services.
+            Payments may be processed through supported payment
+            providers, including M-Pesa and card payment services.
           </p>
+
           <p>
-            Payment providers handle payment information according to their
-            own security and privacy practices. We do not intend to store
-            complete card numbers or card security codes on our website.
+            Payment providers handle payment information according
+            to their own security and privacy practices. We do not
+            intend to store complete card numbers or card security
+            codes on our website.
           </p>
+
           <p>
-            We use reasonable technical and organisational measures to help
-            protect customer information. However, no online system can
-            guarantee absolute security.
+            We use reasonable technical and organisational measures
+            to help protect customer information. However, no online
+            system can guarantee absolute security.
           </p>
+
         </section>
 
+        <!-- SECTION 4 -->
         <section class="privacy-section" id="orders">
-          <h2>Orders and customer accounts</h2>
+
+          <h2>
+            <i data-lucide="shopping-bag" aria-hidden="true"></i>
+            Orders and customer accounts
+          </h2>
+
           <p>
-            We retain relevant order information so that we can process
-            purchases, provide receipts, handle customer enquiries and
-            support order tracking.
+            We retain relevant order information so that we can
+            process purchases, provide receipts, handle customer
+            enquiries and support order tracking.
           </p>
+
           <p>
-            If you register an account, information such as your order history
-            and reward points may be associated with that account.
+            If you register an account, information such as your
+            order history and reward points may be associated
+            with that account.
           </p>
+
           <p>
-            Please keep your account login details secure and contact us if
-            you believe your account has been accessed without permission.
+            Please keep your account login details secure and
+            contact us if you believe your account has been
+            accessed without permission.
           </p>
+
         </section>
 
+        <!-- SECTION 5 -->
         <section class="privacy-section" id="sharing">
-          <h2>When information may be shared</h2>
+
+          <h2>
+            <i data-lucide="users" aria-hidden="true"></i>
+            When information may be shared
+          </h2>
+
           <p>
-            We do not sell customer personal information. We may share
-            relevant information with service providers when necessary to
-            operate the shop.
+            We do not sell customer personal information. We may
+            share relevant information with service providers
+            when necessary to operate the shop.
           </p>
+
           <ul>
             <li>Payment providers to process transactions.</li>
             <li>Delivery providers to fulfil delivery requests.</li>
             <li>Email or technology providers to deliver essential services.</li>
             <li>Authorities where disclosure is required by applicable law.</li>
           </ul>
+
           <p>
-            Information shared with service providers should be limited to
-            what is reasonably necessary for the service being provided.
+            Information shared with service providers should be
+            limited to what is reasonably necessary for the service
+            being provided.
           </p>
+
         </section>
 
+        <!-- SECTION 6 -->
         <section class="privacy-section" id="retention">
-          <h2>How long we keep information</h2>
+
+          <h2>
+            <i data-lucide="archive" aria-hidden="true"></i>
+            How long we keep information
+          </h2>
+
           <p>
-            We keep personal and order information for as long as reasonably
-            necessary to fulfil orders, maintain business records, provide
-            support, resolve disputes and meet applicable legal obligations.
+            We keep personal and order information for as long as
+            reasonably necessary to fulfil orders, maintain business
+            records, provide support, resolve disputes and meet
+            applicable legal obligations.
           </p>
+
           <p>
-            Retention periods may vary depending on the type of information
-            and the reason it was collected.
+            Retention periods may vary depending on the type of
+            information and the reason it was collected.
           </p>
+
         </section>
 
+        <!-- SECTION 7 -->
         <section class="privacy-section" id="your-rights">
-          <h2>Your choices and rights</h2>
+
+          <h2>
+            <i data-lucide="user-check" aria-hidden="true"></i>
+            Your choices and rights
+          </h2>
+
           <p>
-            You may contact us to request access to, correction of or
-            clarification about personal information associated with your
-            account or orders.
+            You may contact us to request access to, correction of
+            or clarification about personal information associated
+            with your account or orders.
           </p>
+
           <p>
-            You may also ask us to review information that is inaccurate or
-            no longer necessary, subject to applicable record-keeping and
-            legal requirements.
+            You may also ask us to review information that is
+            inaccurate or no longer necessary, subject to applicable
+            record-keeping and legal requirements.
           </p>
+
           <p>
-            We may need to verify your identity before responding to a
-            request involving personal information.
+            We may need to verify your identity before responding
+            to a request involving personal information.
           </p>
+
         </section>
 
+        <!-- SECTION 8 -->
         <section class="privacy-section" id="contact">
-          <h2>Contact Mawego Bookshop</h2>
+
+          <h2>
+            <i data-lucide="mail" aria-hidden="true"></i>
+            Contact Mawego Bookshop
+          </h2>
+
           <p>
-            If you have a privacy question, need an order corrected or want
-            to make a request about your personal information, please contact
-            the shop through the available customer support channels.
+            If you have a privacy question, need an order corrected
+            or want to make a request about your personal information,
+            please contact the shop through the available customer
+            support channels.
           </p>
+
         </section>
 
+        <!-- CONTACT CARD -->
         <div class="privacy-contact">
+
           <h2>Need assistance?</h2>
+
           <p>
-            Our team can help with questions about your orders, account
-            information and privacy-related concerns.
+            Our team can help with questions about your orders,
+            account information and privacy-related concerns.
           </p>
 
           <div class="privacy-actions">
+
             <a href="/" class="primary">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="m15 18-6-6 6-6"></path>
-              </svg>
+              <i data-lucide="store" aria-hidden="true"></i>
               Back to shop
             </a>
 
             <a href="/pages/account.html">
+              <i data-lucide="user-round" aria-hidden="true"></i>
               My account
             </a>
+
+            <a href="/pages/contact.html">
+              <i data-lucide="message-circle" aria-hidden="true"></i>
+              Contact us
+            </a>
+
           </div>
+
         </div>
 
       </article>
+
     </div>
+
   </main>
 
+  <!-- FOOTER -->
   <footer class="privacy-footer">
-    <p>
-      © <span id="currentYear"></span> Mawego Bookshop.
-      All rights reserved.
-      <a href="/">Visit our shop</a>
-    </p>
+
+    <div class="privacy-footer-inner">
+
+      <p>
+        © <span id="currentYear"></span>
+        Mawego Bookshop. All rights reserved.
+      </p>
+
+      <p>
+        Your trust matters to us.
+        <a href="/">Visit our shop</a>
+      </p>
+
+    </div>
+
   </footer>
 
+  <!-- SCRIPTS -->
   <script>
     "use strict";
 
-    document.getElementById("currentYear").textContent =
-      new Date().getFullYear();
+    (() => {
+
+      // Dynamic copyright year.
+      const yearElement = document.getElementById("currentYear");
+
+      if (yearElement) {
+        yearElement.textContent = new Date().getFullYear();
+      }
+
+      // Initialize Lucide icons.
+      function initializeIcons() {
+        if (
+          window.lucide &&
+          typeof window.lucide.createIcons === "function"
+        ) {
+          window.lucide.createIcons();
+        }
+      }
+
+      initializeIcons();
+
+      // Highlight the currently viewed privacy section.
+      const sections = document.querySelectorAll(
+        ".privacy-section[id]"
+      );
+
+      const navigationLinks = document.querySelectorAll(
+        ".privacy-sidebar a[href^='#']"
+      );
+
+      if ("IntersectionObserver" in window) {
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+
+            const visibleEntries = entries
+              .filter(entry => entry.isIntersecting)
+              .sort(
+                (a, b) =>
+                  a.boundingClientRect.top -
+                  b.boundingClientRect.top
+              );
+
+            if (!visibleEntries.length) return;
+
+            const currentId = visibleEntries[0].target.id;
+
+            navigationLinks.forEach(link => {
+
+              const isActive =
+                link.getAttribute("href") === "#" + currentId;
+
+              link.classList.toggle("active", isActive);
+
+              if (isActive) {
+                link.setAttribute("aria-current", "location");
+              } else {
+                link.removeAttribute("aria-current");
+              }
+
+            });
+
+          },
+          {
+            rootMargin: "-110px 0px -65% 0px",
+            threshold: 0
+          }
+        );
+
+        sections.forEach(section => {
+          observer.observe(section);
+        });
+
+      }
+
+    })();
   </script>
 
 </body>

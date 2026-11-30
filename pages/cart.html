@@ -6,10 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <title>Your Basket | Mawego Bookshop</title>
-  <meta
-    name="description"
-    content="Review your selected books, update quantities and proceed securely to checkout at Mawego Bookshop."
-  >
+  <meta name="description" content="Review your selected books, update quantities and proceed securely to checkout at Mawego Bookshop.">
   <meta name="theme-color" content="#126b45">
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -25,59 +22,66 @@
       --cart-border: #e5eae7;
       --cart-muted: #68756d;
       --cart-danger: #b42318;
+      --cart-radius: 16px;
+      --cart-shadow: 0 8px 28px rgba(20, 50, 35, .055);
     }
 
     .cart-page {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
     }
 
     .cart-heading {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 1.5rem;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
     }
 
     .cart-heading h1 {
       display: flex;
       align-items: center;
-      gap: .65rem;
+      gap: .7rem;
       margin: 0;
       font-family: var(--font-display);
-      letter-spacing: -.03em;
+      letter-spacing: -.035em;
+    }
+
+    .cart-heading h1 svg {
+      color: var(--cart-green);
     }
 
     .cart-subtitle {
-      margin: .4rem 0 0;
+      margin: .45rem 0 0;
       color: var(--cart-muted);
       font-size: .94rem;
     }
 
     .cart-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      gap: 1.25rem;
+      grid-template-columns: minmax(0, 1fr) 350px;
       align-items: start;
+      gap: 1.4rem;
     }
 
     .cart-panel,
     .cart-summary {
+      min-width: 0;
+      padding: 1.35rem;
       background: var(--surface, #fff);
       border: 1px solid var(--cart-border);
-      border-radius: 16px;
-      padding: 1.25rem;
-      box-shadow: 0 5px 20px rgba(20, 50, 35, .045);
+      border-radius: var(--cart-radius);
+      box-shadow: var(--cart-shadow);
     }
 
     .cart-panel-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: .75rem;
-      margin-bottom: 1rem;
+      align-items: center;
+      gap: .8rem;
+      margin-bottom: 1.2rem;
     }
 
     .cart-panel-header h2,
@@ -87,34 +91,41 @@
     }
 
     .cart-item-count {
-      color: var(--cart-muted);
-      font-size: .85rem;
+      padding: .35rem .7rem;
+      border-radius: 30px;
+      background: var(--cart-soft);
+      color: var(--cart-green-dark);
+      font-size: .8rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     .cart-table-wrap {
       width: 100%;
       overflow-x: auto;
+      scrollbar-width: thin;
     }
 
     .cart-table {
       width: 100%;
-      border-collapse: collapse;
       min-width: 570px;
+      border-collapse: collapse;
     }
 
     .cart-table th {
-      text-align: left;
-      padding: .8rem .65rem;
-      font-size: .77rem;
-      color: var(--cart-muted);
-      text-transform: uppercase;
-      letter-spacing: .045em;
+      padding: .85rem .65rem;
       border-bottom: 1px solid var(--cart-border);
+      color: var(--cart-muted);
+      font-size: .73rem;
+      font-weight: 700;
+      letter-spacing: .055em;
+      text-align: left;
+      text-transform: uppercase;
       white-space: nowrap;
     }
 
     .cart-table td {
-      padding: 1rem .65rem;
+      padding: 1.15rem .65rem;
       border-bottom: 1px solid var(--cart-border);
       vertical-align: middle;
     }
@@ -124,28 +135,29 @@
     }
 
     .cart-product-name {
-      font-weight: 700;
-      line-height: 1.4;
+      max-width: 230px;
+      font-weight: 750;
+      line-height: 1.45;
       overflow-wrap: anywhere;
     }
 
     .cart-product-meta {
-      margin-top: .25rem;
+      margin-top: .3rem;
       color: var(--cart-muted);
-      font-size: .78rem;
+      font-size: .76rem;
     }
 
     .cart-price {
+      font-weight: 650;
       white-space: nowrap;
-      font-weight: 600;
     }
 
     .cart-price-old {
       display: block;
       color: var(--cart-muted);
-      text-decoration: line-through;
-      font-size: .8rem;
+      font-size: .77rem;
       font-weight: 400;
+      text-decoration: line-through;
     }
 
     .cart-price-current {
@@ -155,7 +167,7 @@
     .cart-quantity {
       display: inline-flex;
       align-items: center;
-      gap: .25rem;
+      gap: .2rem;
       padding: .25rem;
       border: 1px solid var(--cart-border);
       border-radius: 10px;
@@ -163,69 +175,74 @@
     }
 
     .cart-quantity button {
-      width: 30px;
-      height: 30px;
       display: grid;
+      width: 31px;
+      height: 31px;
       place-items: center;
       border: 0;
       border-radius: 7px;
       background: #f3f6f4;
       color: var(--cart-green-dark);
       cursor: pointer;
+      transition: background .2s, transform .2s;
     }
 
-    .cart-quantity button:hover {
+    .cart-quantity button:hover:not(:disabled) {
       background: var(--cart-soft);
     }
 
+    .cart-quantity button:active:not(:disabled) {
+      transform: scale(.94);
+    }
+
     .cart-quantity button:disabled {
-      opacity: .45;
+      opacity: .4;
       cursor: not-allowed;
     }
 
     .cart-quantity input {
-      width: 42px;
-      padding: .25rem 0;
+      width: 43px;
+      padding: .3rem 0;
       border: 0;
       outline: none;
-      text-align: center;
+      background: transparent;
       font: inherit;
       font-size: .9rem;
-      background: transparent;
+      text-align: center;
     }
 
-     
-  .cart-quantity input::-webkit-inner-spin-button,
-  .cart-quantity input::-webkit-outer-spin-button {
-   -webkit-appearance: none;
-   appearance: none;
-   margin: 0;
-  }
+    .cart-quantity input::-webkit-inner-spin-button,
+    .cart-quantity input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
 
-  .cart-quantity input[type="number"] {
-   -moz-appearance: textfield;
-   appearance: textfield;
-  }
-
+    .cart-quantity input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
 
     .cart-line-total {
+      font-weight: 800;
       white-space: nowrap;
-      font-weight: 750;
     }
 
     .cart-remove {
+      display: inline-grid;
       width: 36px;
       height: 36px;
-      display: inline-grid;
       place-items: center;
       border: 1px solid #f1d6d4;
       border-radius: 9px;
       background: #fff;
       color: var(--cart-danger);
       cursor: pointer;
+      transition: background .2s, border-color .2s;
     }
 
     .cart-remove:hover {
+      border-color: #e9b8b4;
       background: #fff1f0;
     }
 
@@ -233,20 +250,23 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: .75rem;
       flex-wrap: wrap;
+      gap: .8rem;
+      margin-top: .65rem;
+      padding-top: 1.1rem;
       border-top: 1px solid var(--cart-border);
-      padding-top: 1rem;
-      margin-top: .5rem;
     }
 
     .cart-text-button {
-      border: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
       padding: .4rem 0;
+      border: 0;
       background: transparent;
       color: var(--cart-danger);
       font: inherit;
-      font-size: .87rem;
+      font-size: .86rem;
       cursor: pointer;
     }
 
@@ -262,17 +282,21 @@
     .cart-summary h2 {
       display: flex;
       align-items: center;
-      gap: .5rem;
-      margin-bottom: 1.1rem;
+      gap: .55rem;
+      margin-bottom: 1.3rem;
+    }
+
+    .cart-summary h2 svg {
+      color: var(--cart-green);
     }
 
     .summary-row {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 1rem;
-      margin: .85rem 0;
-      font-size: .93rem;
+      margin: .95rem 0;
+      font-size: .92rem;
     }
 
     .summary-row span:first-child {
@@ -281,31 +305,32 @@
 
     .summary-row strong {
       text-align: right;
+      white-space: nowrap;
     }
 
     .summary-divider {
+      margin: 1.1rem 0;
       border: 0;
       border-top: 1px solid var(--cart-border);
-      margin: 1rem 0;
     }
 
     .summary-total {
+      color: var(--cart-green-dark);
       font-size: 1.12rem;
       font-weight: 800;
-      color: var(--cart-green-dark);
     }
 
     .delivery-notice {
       display: flex;
-      gap: .65rem;
       align-items: flex-start;
-      padding: .85rem;
-      margin: 1rem 0;
+      gap: .7rem;
+      margin: 1.1rem 0;
+      padding: .9rem;
       border-radius: 11px;
       background: var(--cart-soft);
       color: var(--cart-green-dark);
       font-size: .82rem;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .delivery-notice svg {
@@ -313,57 +338,83 @@
       margin-top: 2px;
     }
 
-    .cart-checkout-btn {
-      width: 100%;
-      justify-content: center;
-      display: flex;
-      align-items: center;
-      gap: .55rem;
-      margin-top: 1rem;
+    .delivery-progress {
+      margin-top: .75rem;
     }
 
-    .cart-continue-btn {
-      width: 100%;
+    .delivery-progress-track {
+      height: 6px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #dce9df;
+    }
+
+    .delivery-progress-bar {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--cart-green);
+      transition: width .3s ease;
+    }
+
+    .delivery-progress-label {
       display: flex;
+      justify-content: space-between;
+      gap: .5rem;
+      margin-top: .4rem;
+      color: var(--cart-muted);
+      font-size: .72rem;
+    }
+
+    .cart-checkout-btn,
+    .cart-continue-btn {
+      display: flex;
+      width: 100%;
       justify-content: center;
       align-items: center;
-      gap: .5rem;
-      margin-top: .65rem;
+      gap: .55rem;
+      margin-top: .85rem;
+    }
+
+    .cart-checkout-btn {
+      min-height: 48px;
+      font-weight: 750;
     }
 
     .cart-trust {
       display: grid;
-      gap: .65rem;
-      margin-top: 1.1rem;
-      padding-top: 1rem;
+      gap: .75rem;
+      margin-top: 1.25rem;
+      padding-top: 1.1rem;
       border-top: 1px solid var(--cart-border);
       color: var(--cart-muted);
-      font-size: .8rem;
+      font-size: .79rem;
     }
 
     .cart-trust div {
       display: flex;
       align-items: center;
-      gap: .5rem;
+      gap: .55rem;
     }
 
     .cart-trust svg {
+      flex-shrink: 0;
       color: var(--cart-green);
     }
 
-    .cart-empty {
-      max-width: 560px;
+    .cart-empty,
+    .cart-error {
+      max-width: 570px;
       margin: 2rem auto;
-      padding: 2.5rem 1.5rem;
+      padding: 2.6rem 1.5rem;
       text-align: center;
     }
 
     .cart-empty-icon {
-      width: 76px;
-      height: 76px;
       display: grid;
+      width: 78px;
+      height: 78px;
       place-items: center;
-      margin: 0 auto 1.25rem;
+      margin: 0 auto 1.3rem;
       border-radius: 50%;
       background: var(--cart-soft);
       color: var(--cart-green);
@@ -374,33 +425,89 @@
       height: 34px;
     }
 
-    .cart-empty h2 {
-      margin: 0 0 .5rem;
+    .cart-empty h2,
+    .cart-error h2 {
+      margin: 0 0 .55rem;
     }
 
-    .cart-empty p {
-      color: var(--cart-muted);
-      line-height: 1.6;
-      margin: 0 0 1.25rem;
-    }
-
-    .cart-error {
-      max-width: 560px;
-      margin: 2rem auto;
-      padding: 1.5rem;
-      text-align: center;
-    }
-
+    .cart-empty p,
     .cart-error p {
+      margin: 0 0 1.3rem;
       color: var(--cart-muted);
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .cart-footer {
       margin-top: 3rem;
     }
 
-    @media (max-width: 850px) {
+    .cart-loading {
+      padding: 2rem;
+      border-radius: var(--cart-radius);
+      text-align: center;
+    }
+
+    .cart-loading-spinner {
+      width: 27px;
+      height: 27px;
+      margin: 0 auto .8rem;
+      border: 3px solid var(--cart-border);
+      border-top-color: var(--cart-green);
+      border-radius: 50%;
+      animation: cart-spin .8s linear infinite;
+    }
+
+    .cart-notice {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 1000;
+      max-width: min(390px, calc(100% - 2.5rem));
+      padding: .9rem 1.1rem;
+      border-radius: 11px;
+      background: #153c2a;
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .15);
+      font-size: .88rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity .2s, transform .2s;
+    }
+
+    .cart-notice.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cart-notice.error {
+      background: #8f2019;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(18, 107, 69, .35);
+      outline-offset: 3px;
+    }
+
+    @keyframes cart-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 900px) {
       .cart-layout {
         grid-template-columns: 1fr;
       }
@@ -429,6 +536,30 @@
         align-items: flex-start;
         flex-direction: column;
       }
+
+      .cart-panel-footer {
+        align-items: stretch;
+      }
+
+      .cart-panel-footer > * {
+        justify-content: center;
+      }
+
+      .cart-notice {
+        right: 1rem;
+        bottom: 1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
@@ -437,7 +568,6 @@
 
   <header class="site-header">
     <div class="container header-inner">
-
       <a href="/" class="logo" aria-label="Mawego Bookshop home">
         <span class="logo-mark" aria-hidden="true">
           <i data-lucide="book-open"></i>
@@ -467,10 +597,8 @@
           <span class="cart-count">0</span>
         </a>
       </nav>
-
     </div>
   </header>
-
 
   <main class="container page-pad cart-page">
 
@@ -492,22 +620,23 @@
     </div>
 
     <div id="cart-content" aria-live="polite" aria-busy="true">
-      <div class="card" style="padding:2rem;text-align:center">
+      <div class="card cart-loading">
+        <div class="cart-loading-spinner" aria-hidden="true"></div>
         Loading your basket...
       </div>
     </div>
 
   </main>
 
+  <div id="cart-notice" class="cart-notice" role="status" aria-live="polite"></div>
 
   <footer class="site-footer cart-footer">
     <div class="container footer-bottom">
       <span>© <span id="footer-year"></span> Mawego Bookshop</span>
-      <span>Affordable products for every one</span>
+      <span>Affordable products for everyone</span>
       <a href="/pages/contact.html">Contact us</a>
     </div>
   </footer>
-
 
   <script src="/js/api.js"></script>
   <script src="/js/notifications.js"></script>
@@ -518,14 +647,18 @@
     (() => {
       const FREE_DELIVERY_THRESHOLD = 2000;
       const DELIVERY_FEE = 200;
+      const MAX_QUANTITY = 999;
 
       const content = document.getElementById('cart-content');
+      const notice = document.getElementById('cart-notice');
+
+      let noticeTimer = null;
 
       document.getElementById('footer-year').textContent =
         new Date().getFullYear();
 
       function refreshIcons() {
-        if (window.lucide) {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
           window.lucide.createIcons();
         }
       }
@@ -544,8 +677,13 @@
         })[character]);
       }
 
+      function number(value, fallback = 0) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : fallback;
+      }
+
       function money(amount) {
-        const value = Number(amount) || 0;
+        const value = Math.max(0, number(amount));
 
         if (typeof window.formatKes === 'function') {
           return window.formatKes(value);
@@ -554,9 +692,21 @@
         return 'KES ' + value.toLocaleString('en-KE');
       }
 
+      function showNotice(message, type = 'success') {
+        notice.textContent = message;
+        notice.classList.toggle('error', type === 'error');
+        notice.classList.add('visible');
+
+        clearTimeout(noticeTimer);
+
+        noticeTimer = setTimeout(() => {
+          notice.classList.remove('visible');
+        }, 3000);
+      }
+
       function getCartItems() {
-        if (typeof window.Cart === 'undefined') {
-          throw new Error('The basket service is unavailable. Please reload the page.');
+        if (!window.Cart || typeof window.Cart.get !== 'function') {
+          throw new Error('The basket service is unavailable.');
         }
 
         const items = window.Cart.get();
@@ -565,25 +715,42 @@
       }
 
       function getSubtotal(items) {
-        if (typeof window.Cart.subtotal === 'function') {
-          return Math.max(0, Number(window.Cart.subtotal()) || 0);
-        }
-
-        return items.reduce((sum, item) => {
-          const price = Math.max(0, Number(item.price_kes) || 0);
-          const quantity = Math.max(0, Number(item.quantity) || 0);
+        const calculated = items.reduce((sum, item) => {
+          const price = Math.max(0, number(item.price_kes));
+          const quantity = Math.min(
+            MAX_QUANTITY,
+            Math.max(0, Math.floor(number(item.quantity)))
+          );
 
           return sum + price * quantity;
         }, 0);
+
+        // Preserve the existing Cart.subtotal() integration.
+        if (typeof window.Cart.subtotal === 'function') {
+          const serviceSubtotal = number(window.Cart.subtotal(), NaN);
+
+          if (Number.isFinite(serviceSubtotal) && serviceSubtotal >= 0) {
+            return serviceSubtotal;
+          }
+        }
+
+        return calculated;
       }
 
       function getDelivery(subtotal) {
         return subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
       }
 
+      function getQuantity(item) {
+        return Math.min(
+          MAX_QUANTITY,
+          Math.max(1, Math.floor(number(item.quantity, 1)))
+        );
+      }
+
       function updateBasketCount(items) {
         const count = items.reduce((sum, item) => {
-          return sum + Math.max(0, Number(item.quantity) || 0);
+          return sum + getQuantity(item);
         }, 0);
 
         document.querySelectorAll('.cart-count').forEach(element => {
@@ -604,7 +771,7 @@
 
             <p>
               You haven't added any books or products yet.
-              Explore our collection and find what you need.
+              Explore our collection and find something you love.
             </p>
 
             <a href="/" class="btn btn-primary">
@@ -633,6 +800,7 @@
 
             <p>
               Something went wrong while displaying your basket.
+              Your saved basket has not intentionally been cleared.
               Please try again.
             </p>
 
@@ -661,22 +829,24 @@
           const delivery = getDelivery(subtotal);
           const total = subtotal + delivery;
 
-          const rows = items.map((item, index) => {
+          const progress = Math.min(
+            100,
+            (subtotal / FREE_DELIVERY_THRESHOLD) * 100
+          );
+
+          const rows = items.map(item => {
             const productId = String(item.product_id ?? '');
 
-            const quantity = Math.max(
-              1,
-              Math.floor(Number(item.quantity) || 1)
-            );
-
-            const price = Math.max(0, Number(item.price_kes) || 0);
+            const quantity = getQuantity(item);
+            const price = Math.max(0, number(item.price_kes));
 
             const originalPrice = Math.max(
               price,
-              Number(item.original_price_kes) || price
+              number(item.original_price_kes, price)
             );
 
-            const hasSale = Boolean(item.sale_active) &&
+            const hasSale =
+              Boolean(item.sale_active) &&
               originalPrice > price;
 
             const name = item.name || 'Unnamed product';
@@ -717,8 +887,8 @@
                     <input
                       type="number"
                       min="1"
+                      max="${MAX_QUANTITY}"
                       step="1"
-                      max="999"
                       value="${quantity}"
                       data-quantity
                       aria-label="Quantity of ${escape(name)}"
@@ -728,6 +898,7 @@
                       type="button"
                       data-action="increase"
                       aria-label="Increase quantity of ${escape(name)}"
+                      ${quantity >= MAX_QUANTITY ? 'disabled' : ''}
                     >
                       <i data-lucide="plus"></i>
                     </button>
@@ -761,8 +932,10 @@
               <section class="cart-panel">
                 <div class="cart-panel-header">
                   <h2>Your selected products</h2>
+
                   <span class="cart-item-count">
-                    ${items.length} ${items.length === 1 ? 'product' : 'products'}
+                    ${items.length}
+                    ${items.length === 1 ? 'product' : 'products'}
                   </span>
                 </div>
 
@@ -774,13 +947,13 @@
                         <th scope="col">Price</th>
                         <th scope="col">Quantity</th>
                         <th scope="col">Total</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
+                        <th scope="col">
+                          <span class="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
 
-                    <tbody>
-                      ${rows}
-                    </tbody>
+                    <tbody>${rows}</tbody>
                   </table>
                 </div>
 
@@ -790,8 +963,12 @@
                     Continue shopping
                   </a>
 
-                  <button type="button" class="cart-text-button" data-action="clear">
-                    <i data-lucide="trash-2" style="width:14px;height:14px;vertical-align:middle"></i>
+                  <button
+                    type="button"
+                    class="cart-text-button"
+                    data-action="clear"
+                  >
+                    <i data-lucide="trash-2"></i>
                     Clear basket
                   </button>
                 </div>
@@ -810,21 +987,40 @@
 
                 <div class="summary-row">
                   <span>Delivery estimate</span>
-                  <strong>
-                    ${delivery === 0 ? 'FREE' : money(delivery)}
-                  </strong>
+                  <strong>${delivery === 0 ? 'FREE' : money(delivery)}</strong>
                 </div>
 
                 <div class="delivery-notice">
                   <i data-lucide="truck"></i>
+
                   <span>
                     ${
                       delivery === 0
-                        ? 'Your order qualifies for free delivery. Shop collection is also free.'
+                        ? 'Congratulations! Your basket qualifies for free delivery. Shop collection is also free.'
                         : `Spend ${money(FREE_DELIVERY_THRESHOLD - subtotal)} more to qualify for free delivery. Collection is always free.`
                     }
                   </span>
                 </div>
+
+                ${
+                  delivery > 0
+                    ? `
+                      <div class="delivery-progress">
+                        <div class="delivery-progress-track">
+                          <div
+                            class="delivery-progress-bar"
+                            style="width:${progress}%"
+                          ></div>
+                        </div>
+
+                        <div class="delivery-progress-label">
+                          <span>Free delivery progress</span>
+                          <strong>${Math.round(progress)}%</strong>
+                        </div>
+                      </div>
+                    `
+                    : ''
+                }
 
                 <hr class="summary-divider">
 
@@ -833,11 +1029,14 @@
                   <strong>${money(total)}</strong>
                 </div>
 
-                <p style="margin:.5rem 0 0;color:var(--cart-muted);font-size:.78rem;line-height:1.5">
+                <p style="margin:.55rem 0 0;color:var(--cart-muted);font-size:.78rem;line-height:1.55">
                   Final delivery charges and eligible discounts are confirmed during checkout.
                 </p>
 
-                <a href="/pages/checkout.html" class="btn btn-primary cart-checkout-btn">
+                <a
+                  href="/pages/checkout.html"
+                  class="btn btn-primary cart-checkout-btn"
+                >
                   Proceed to checkout
                   <i data-lucide="arrow-right"></i>
                 </a>
@@ -883,17 +1082,37 @@
       }
 
       function changeQuantity(productId, quantity) {
+        if (!window.Cart || typeof window.Cart.updateQty !== 'function') {
+          showNotice('Unable to update your basket. Please reload.', 'error');
+          return;
+        }
+
         const item = findItem(productId);
 
-        if (!item) return;
+        if (!item) {
+          render();
+          return;
+        }
+
+        const parsed = Number(quantity);
 
         const newQuantity = Math.min(
-          999,
-          Math.max(1, Math.floor(Number(quantity) || 1))
+          MAX_QUANTITY,
+          Math.max(
+            1,
+            Number.isFinite(parsed) ? Math.floor(parsed) : 1
+          )
         );
 
-        window.Cart.updateQty(String(productId), newQuantity);
-        render();
+        try {
+          window.Cart.updateQty(String(productId), newQuantity);
+          render();
+          showNotice('Basket quantity updated.');
+        } catch (error) {
+          console.error('Quantity update failed:', error);
+          showNotice('Unable to update quantity.', 'error');
+          render();
+        }
       }
 
       function removeItem(productId) {
@@ -901,14 +1120,25 @@
 
         if (!item) return;
 
+        if (typeof window.Cart.remove !== 'function') {
+          showNotice('Unable to remove this product.', 'error');
+          return;
+        }
+
         const name = item.name || 'this product';
 
         if (!window.confirm(`Remove "${name}" from your basket?`)) {
           return;
         }
 
-        window.Cart.remove(String(productId));
-        render();
+        try {
+          window.Cart.remove(String(productId));
+          render();
+          showNotice('Product removed from your basket.');
+        } catch (error) {
+          console.error('Remove failed:', error);
+          showNotice('Unable to remove this product.', 'error');
+        }
       }
 
       function clearBasket() {
@@ -916,23 +1146,38 @@
 
         if (!items.length) return;
 
+        if (typeof window.Cart.clear !== 'function') {
+          showNotice('Unable to clear your basket.', 'error');
+          return;
+        }
+
         if (!window.confirm('Are you sure you want to clear your entire basket?')) {
           return;
         }
 
-        window.Cart.clear();
-        render();
+        try {
+          window.Cart.clear();
+          render();
+          showNotice('Your basket has been cleared.');
+        } catch (error) {
+          console.error('Clear basket failed:', error);
+          showNotice('Unable to clear your basket.', 'error');
+        }
       }
 
       content.addEventListener('click', event => {
-        const retryButton = event.target.closest('[data-retry]');
+        const target = event.target;
+
+        if (!(target instanceof Element)) return;
+
+        const retryButton = target.closest('[data-retry]');
 
         if (retryButton) {
           render();
           return;
         }
 
-        const actionButton = event.target.closest('[data-action]');
+        const actionButton = target.closest('[data-action]');
 
         if (!actionButton) return;
 
@@ -950,18 +1195,19 @@
         const productId = row.dataset.productId;
         const item = findItem(productId);
 
-        if (!item) return;
+        if (!item) {
+          render();
+          return;
+        }
 
-        const quantity = Math.max(1, Number(item.quantity) || 1);
+        const quantity = getQuantity(item);
 
-        if (action === 'increase') {
+        if (action === 'increase' && quantity < MAX_QUANTITY) {
           changeQuantity(productId, quantity + 1);
         }
 
-        if (action === 'decrease') {
-          if (quantity > 1) {
-            changeQuantity(productId, quantity - 1);
-          }
+        if (action === 'decrease' && quantity > 1) {
+          changeQuantity(productId, quantity - 1);
         }
 
         if (action === 'remove') {
@@ -970,16 +1216,26 @@
       });
 
       content.addEventListener('change', event => {
-        if (!event.target.matches('[data-quantity]')) return;
+        const target = event.target;
 
-        const row = event.target.closest('tr[data-product-id]');
+        if (!(target instanceof HTMLInputElement)) return;
+        if (!target.matches('[data-quantity]')) return;
+
+        const row = target.closest('tr[data-product-id]');
 
         if (!row) return;
 
-        const productId = row.dataset.productId;
-        const quantity = Number.parseInt(event.target.value, 10);
+        changeQuantity(
+          row.dataset.productId,
+          target.value
+        );
+      });
 
-        changeQuantity(productId, quantity);
+      // Keep the basket display synchronized if another tab changes it.
+      window.addEventListener('storage', event => {
+        if (event.key === 'mb_cart') {
+          render();
+        }
       });
 
       render();

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08734e">
   <meta name="description" content="Explore quality books and educational products at Mawego Bookshop.">
+  <meta name="color-scheme" content="light">
 
   <title>Product | Mawego Bookshop</title>
 
@@ -13,36 +14,35 @@
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="stylesheet" href="/css/styles.css">
 
-  <script src="https://unpkg.com/lucide@0.469.0"></script>
+  <script defer src="https://unpkg.com/lucide@0.469.0"></script>
 
   <style>
     :root {
       --product-green: #08734e;
       --product-green-dark: #075b3d;
       --product-green-soft: #eaf6ef;
-
       --product-ink: #17271f;
       --product-text: #405148;
       --product-muted: #78877e;
-
       --product-border: #e5ece7;
       --product-background: #f5f8f6;
-      --product-white: #ffffff;
-
+      --product-white: #fff;
       --product-danger: #b42318;
       --product-success: #16834a;
       --product-warning: #a15c00;
-
       --product-radius: 16px;
       --product-shadow: 0 12px 35px rgba(16, 55, 34, .06);
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
     html {
       scroll-behavior: smooth;
+      scroll-padding-top: 90px;
     }
 
     body {
@@ -71,8 +71,35 @@
     button:focus-visible,
     input:focus-visible,
     a:focus-visible {
-      outline: 3px solid rgba(8, 115, 78, .25);
+      outline: 3px solid rgba(8, 115, 78, .3);
       outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 2000;
+      padding: 11px 15px;
+      border-radius: 8px;
+      background: var(--product-green-dark);
+      color: white;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      transform: translateY(-150%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
     }
 
     .product-header {
@@ -134,18 +161,18 @@
     }
 
     .product-nav a {
+      min-height: 39px;
+      padding: 8px 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 39px;
-      padding: 8px 12px;
       border-radius: 9px;
       color: var(--product-text);
       font-size: 12px;
       font-weight: 700;
       text-decoration: none;
-      transition: .2s ease;
+      transition: background .2s ease, color .2s ease;
     }
 
     .product-nav a:hover {
@@ -183,6 +210,7 @@
 
     .product-page {
       width: min(1120px, calc(100% - 36px));
+      min-height: 55vh;
       margin: 0 auto;
       padding: 30px 0 65px;
     }
@@ -212,6 +240,7 @@
     .breadcrumbs svg {
       width: 15px;
       height: 15px;
+      flex-shrink: 0;
     }
 
     .breadcrumb-current {
@@ -480,11 +509,13 @@
       border-radius: 7px;
       color: var(--product-text);
       font-size: 10px;
+      overflow-wrap: anywhere;
     }
 
     .meta-item svg {
       width: 14px;
       height: 14px;
+      flex-shrink: 0;
       color: var(--product-green);
     }
 
@@ -537,6 +568,7 @@
       height: 49px;
       display: flex;
       align-items: center;
+      flex-shrink: 0;
       border: 1px solid var(--product-border);
       border-radius: 10px;
       background: white;
@@ -550,16 +582,16 @@
       border: 0;
       background: transparent;
       color: var(--product-text);
+      cursor: pointer;
     }
 
-    .quantity-control button:hover {
+    .quantity-control button:hover:not(:disabled) {
       color: var(--product-green);
       background: var(--product-green-soft);
     }
 
     .quantity-control button:disabled {
       opacity: .4;
-      cursor: not-allowed;
     }
 
     .quantity-control button svg {
@@ -590,6 +622,7 @@
 
     .add-button {
       min-height: 49px;
+      min-width: 0;
       flex: 1;
       display: inline-flex;
       align-items: center;
@@ -602,7 +635,8 @@
       color: white;
       font-size: 12px;
       font-weight: 850;
-      transition: .2s ease;
+      cursor: pointer;
+      transition: background .2s ease, transform .2s ease;
     }
 
     .add-button:hover:not(:disabled) {
@@ -619,6 +653,7 @@
     .add-button svg {
       width: 18px;
       height: 18px;
+      flex-shrink: 0;
     }
 
     .view-cart-button {
@@ -637,7 +672,7 @@
       font-size: 11px;
       font-weight: 800;
       text-decoration: none;
-      transition: .2s ease;
+      transition: border-color .2s ease, color .2s ease;
     }
 
     .view-cart-button:hover {
@@ -654,6 +689,7 @@
       margin-top: 9px;
       color: var(--product-muted);
       font-size: 10px;
+      line-height: 1.6;
     }
 
     .fulfilment-card {
@@ -830,6 +866,10 @@
       text-decoration: none;
     }
 
+    .product-footer-inner a:hover {
+      color: var(--product-green-dark);
+    }
+
     .product-footer-inner svg {
       width: 15px;
       height: 15px;
@@ -882,6 +922,7 @@
       }
 
       .product-nav .cart-btn {
+        gap: 5px;
         font-size: 10px;
         padding: 7px 9px;
       }
@@ -988,75 +1029,103 @@
         gap: 7px;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    @media print {
+      .product-header,
+      .product-footer,
+      .buy-section,
+      .product-toast,
+      .skip-link {
+        display: none !important;
+      }
+
+      body {
+        background: white;
+      }
+
+      .product-page {
+        width: 100%;
+        padding: 0;
+      }
+
+      .product-layout {
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .product-gallery {
+        position: static;
+      }
+
+      .product-image-card {
+        box-shadow: none;
+      }
+    }
   </style>
 </head>
 
 <body>
-
-  <!-- HEADER -->
+  <a class="skip-link" href="#content">Skip to product details</a>
 
   <header class="product-header">
     <div class="product-header-inner">
-
       <a href="/" class="product-logo" aria-label="Mawego Bookshop home">
         <span class="product-logo-mark">
-          <i data-lucide="book-open"></i>
+          <i data-lucide="book-open" aria-hidden="true"></i>
         </span>
         Mawego <span>Bookshop</span>
       </a>
 
       <nav class="product-nav" aria-label="Main navigation">
-
         <a href="/" aria-label="Shop">
-          <i data-lucide="store"></i>
+          <i data-lucide="store" aria-hidden="true"></i>
           Shop
         </a>
 
         <a href="/pages/account.html" aria-label="Account">
-          <i data-lucide="user-round"></i>
+          <i data-lucide="user-round" aria-hidden="true"></i>
           Account
         </a>
 
-        <a href="/pages/cart.html" class="cart-btn">
-          <i data-lucide="shopping-bag"></i>
+        <a href="/pages/cart.html" class="cart-btn" aria-label="Shopping basket">
+          <i data-lucide="shopping-bag" aria-hidden="true"></i>
           Basket
-          <span class="cart-count" aria-label="Basket item count">0</span>
+          <span class="cart-count" aria-label="Basket item count" aria-live="polite">0</span>
         </a>
-
       </nav>
-
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
-
-  <main class="product-page" id="content" aria-live="polite">
-
-    <div class="page-state">
+  <main class="product-page" id="content" aria-busy="true">
+    <div class="page-state" role="status">
       <div class="state-inner">
-        <i data-lucide="loader-circle" class="state-icon"></i>
+        <i data-lucide="loader-circle" class="state-icon" aria-hidden="true"></i>
         <p>Loading product information...</p>
       </div>
     </div>
-
   </main>
-
-  <!-- FOOTER -->
 
   <footer class="product-footer">
     <div class="product-footer-inner">
-
       <span>Mawego Bookshop · Prices in KES</span>
 
       <a href="/">
-        <i data-lucide="arrow-left"></i>
+        <i data-lucide="arrow-left" aria-hidden="true"></i>
         Continue shopping
       </a>
-
     </div>
   </footer>
-
-  <!-- SCRIPTS -->
 
   <script src="/js/api.js"></script>
   <script src="/js/notifications.js"></script>
@@ -1066,7 +1135,6 @@
       "use strict";
 
       const content = document.getElementById("content");
-
       const params = new URLSearchParams(window.location.search);
       const slug = params.get("slug");
 
@@ -1089,11 +1157,12 @@
       }
 
       function toNumber(value, fallback = 0) {
-        const result = Number(value);
+        if (value === null || value === undefined || value === "") {
+          return fallback;
+        }
 
-        return Number.isFinite(result)
-          ? result
-          : fallback;
+        const result = Number(value);
+        return Number.isFinite(result) ? result : fallback;
       }
 
       function formatKes(value) {
@@ -1104,12 +1173,14 @@
       }
 
       function getStock(product) {
-        const stock = toNumber(product.stock_qty);
-        return Math.max(0, Math.floor(stock));
+        return Math.max(
+          0,
+          Math.floor(toNumber(product.stock_qty))
+        );
       }
 
       function getProductPrice(product) {
-        const original = toNumber(product.price_kes);
+        const original = Math.max(0, toNumber(product.price_kes));
         const finalPrice = toNumber(product.final_price_kes, original);
 
         const saleActive =
@@ -1125,19 +1196,25 @@
         };
       }
 
+      function refreshIcons(root = document) {
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [root] });
+        }
+      }
+
       function showToast(message, type = "success") {
         document.querySelector(".product-toast")?.remove();
 
         const toast = document.createElement("div");
-
         toast.className = `product-toast ${type === "error" ? "error" : ""}`;
-        toast.setAttribute("role", "status");
+        toast.setAttribute("role", type === "error" ? "alert" : "status");
 
         const icon = document.createElement("i");
         icon.setAttribute(
           "data-lucide",
           type === "error" ? "alert-circle" : "check-circle"
         );
+        icon.setAttribute("aria-hidden", "true");
 
         const text = document.createElement("span");
         text.textContent = message;
@@ -1145,9 +1222,7 @@
         toast.append(icon, text);
         document.body.appendChild(toast);
 
-        if (window.lucide) {
-          window.lucide.createIcons({ nodes: [toast] });
-        }
+        refreshIcons(toast);
 
         clearTimeout(toastTimer);
 
@@ -1156,16 +1231,8 @@
         }, 2800);
       }
 
-      function refreshIcons(root = document) {
-        if (window.lucide) {
-          window.lucide.createIcons({ nodes: [root] });
-        }
-      }
-
       function updateCartCount() {
-
-        const count = document.querySelector(".cart-count");
-
+        const count = $(".cart-count");
         if (!count) return;
 
         try {
@@ -1173,16 +1240,20 @@
             localStorage.getItem("mb_cart") || "[]"
           );
 
-          if (Array.isArray(cart)) {
-            const total = cart.reduce((sum, item) => {
-              return sum + Math.max(
-                0,
-                toNumber(item.quantity ?? item.qty)
-              );
-            }, 0);
-
-            count.textContent = String(total);
+          if (!Array.isArray(cart)) {
+            count.textContent = "0";
+            return;
           }
+
+          const total = cart.reduce((sum, item) => {
+            return sum + Math.max(
+              0,
+              toNumber(item.quantity ?? item.qty)
+            );
+          }, 0);
+
+          count.textContent = String(total);
+          count.setAttribute("aria-label", `Basket item count: ${total}`);
         } catch (error) {
           console.warn("Unable to update basket count:", error);
         }
@@ -1212,6 +1283,36 @@
         };
       }
 
+      function getImageMarkup(product) {
+        if (!product.image_url) {
+          return `
+            <div class="product-placeholder">
+              <i data-lucide="book-open" aria-hidden="true"></i>
+            </div>
+          `;
+        }
+
+        return `
+          <img
+            class="product-main-image"
+            src="${escapeHtml(product.image_url)}"
+            alt="${escapeHtml(product.name)}"
+            loading="eager"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            onerror="
+              this.hidden = true;
+              const fallback = this.nextElementSibling;
+              if (fallback) fallback.hidden = false;
+            "
+          >
+
+          <div class="product-placeholder" hidden>
+            <i data-lucide="book-open" aria-hidden="true"></i>
+          </div>
+        `;
+      }
+
       function renderProduct(product) {
         if (!product || !product.name) {
           throw new Error("The product information is incomplete.");
@@ -1222,33 +1323,11 @@
         const stock = getStock(product);
         const price = getProductPrice(product);
         const outOfStock = stock <= 0;
-
         const stockStatus = stockDetails(stock);
 
         selectedQuantity = 1;
 
         document.title = `${product.name} | Mawego Bookshop`;
-
-        const imageHtml = product.image_url
-          ? `
-            <img
-              class="product-main-image"
-              src="${escapeHtml(product.image_url)}"
-              alt="${escapeHtml(product.name)}"
-              loading="eager"
-              decoding="async"
-              onerror="this.hidden=true;this.nextElementSibling.hidden=false;"
-            >
-
-            <div class="product-placeholder" hidden>
-              <i data-lucide="book-open"></i>
-            </div>
-          `
-          : `
-            <div class="product-placeholder">
-              <i data-lucide="book-open"></i>
-            </div>
-          `;
 
         const saleBadge = price.saleActive
           ? `
@@ -1283,7 +1362,7 @@
           product.sku
             ? `
               <span class="meta-item">
-                <i data-lucide="hash"></i>
+                <i data-lucide="hash" aria-hidden="true"></i>
                 <strong>SKU:</strong> ${escapeHtml(product.sku)}
               </span>
             `
@@ -1292,7 +1371,7 @@
           product.barcode
             ? `
               <span class="meta-item">
-                <i data-lucide="barcode"></i>
+                <i data-lucide="barcode" aria-hidden="true"></i>
                 <strong>Barcode:</strong> ${escapeHtml(product.barcode)}
               </span>
             `
@@ -1301,59 +1380,47 @@
 
         content.innerHTML = `
           <nav class="breadcrumbs" aria-label="Breadcrumb">
-
             <a href="/">
-              <i data-lucide="store"></i>
+              <i data-lucide="store" aria-hidden="true"></i>
               Shop
             </a>
 
-            <i data-lucide="chevron-right"></i>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
 
             ${product.category_name ? `
               <span>${escapeHtml(product.category_name)}</span>
-              <i data-lucide="chevron-right"></i>
+              <i data-lucide="chevron-right" aria-hidden="true"></i>
             ` : ""}
 
-            <span class="breadcrumb-current">
+            <span class="breadcrumb-current" aria-current="page">
               ${escapeHtml(product.name)}
             </span>
-
           </nav>
 
-          <section class="product-layout">
-
-            <!-- PRODUCT IMAGE -->
-
+          <section class="product-layout" aria-labelledby="productTitle">
             <div class="product-gallery">
-
               <div class="product-image-card">
-
-                ${imageHtml}
+                ${getImageMarkup(product)}
 
                 <span class="image-label">
-                  <i data-lucide="shield-check"></i>
+                  <i data-lucide="shield-check" aria-hidden="true"></i>
                   Mawego Bookshop
                 </span>
-
               </div>
 
               <p class="gallery-caption">
                 Genuine products from Mawego Bookshop.
                 Shop with confidence.
               </p>
-
             </div>
 
-            <!-- PRODUCT INFORMATION -->
-
             <div class="product-info">
-
               <div class="product-category">
-                <i data-lucide="book-marked"></i>
+                <i data-lucide="book-marked" aria-hidden="true"></i>
                 ${escapeHtml(product.category_name || "Bookshop product")}
               </div>
 
-              <h1 class="product-title">
+              <h1 class="product-title" id="productTitle">
                 ${escapeHtml(product.name)}
               </h1>
 
@@ -1362,10 +1429,7 @@
                 reading and everyday needs.
               </p>
 
-              <!-- PRICE -->
-
               <div class="product-price-card">
-
                 <div class="price-label">Current price</div>
 
                 <div class="price-main-row">
@@ -1375,17 +1439,12 @@
                 <div class="price-note">
                   All prices are displayed in Kenyan Shillings (KES).
                 </div>
-
               </div>
 
-              <!-- STOCK -->
-
               <div class="stock-card">
-
                 <div class="stock-info">
-
                   <div class="stock-icon">
-                    <i data-lucide="package-check"></i>
+                    <i data-lucide="package-check" aria-hidden="true"></i>
                   </div>
 
                   <div>
@@ -1395,28 +1454,21 @@
                       ${escapeHtml(stockStatus.description)}
                     </div>
                   </div>
-
                 </div>
 
                 <span class="stock-badge ${stockStatus.className}">
                   ${escapeHtml(stockStatus.label)}
                 </span>
-
               </div>
 
-              <!-- PRODUCT METADATA -->
-
               ${metadata ? `
-                <div class="product-meta">
+                <div class="product-meta" aria-label="Product identifiers">
                   ${metadata}
                 </div>
               ` : ""}
 
-              <!-- DESCRIPTION -->
-
-              <section class="description-section">
-
-                <h2 class="description-title">
+              <section class="description-section" aria-labelledby="descriptionTitle">
+                <h2 class="description-title" id="descriptionTitle">
                   Product description
                 </h2>
 
@@ -1424,28 +1476,22 @@
                   product.description ||
                   "Quality product from Mawego Bookshop."
                 )}</p>
-
               </section>
 
-              <!-- PURCHASE -->
-
-              <section class="buy-section">
-
-                <h2 class="buy-heading">
+              <section class="buy-section" aria-labelledby="buyHeading">
+                <h2 class="buy-heading" id="buyHeading">
                   Select quantity
                 </h2>
 
                 <div class="buy-controls">
-
-                  <div class="quantity-control">
-
+                  <div class="quantity-control" aria-label="Quantity selector">
                     <button
                       type="button"
                       id="quantityDecrease"
                       aria-label="Decrease quantity"
                       ${outOfStock ? "disabled" : ""}
                     >
-                      <i data-lucide="minus"></i>
+                      <i data-lucide="minus" aria-hidden="true"></i>
                     </button>
 
                     <input
@@ -1466,9 +1512,8 @@
                       aria-label="Increase quantity"
                       ${outOfStock ? "disabled" : ""}
                     >
-                      <i data-lucide="plus"></i>
+                      <i data-lucide="plus" aria-hidden="true"></i>
                     </button>
-
                   </div>
 
                   <button
@@ -1477,14 +1522,12 @@
                     id="addToCart"
                     ${outOfStock ? "disabled" : ""}
                   >
-                    <i data-lucide="shopping-bag"></i>
-
+                    <i data-lucide="shopping-bag" aria-hidden="true"></i>
                     ${outOfStock ? "Currently unavailable" : "Add to basket"}
                   </button>
-
                 </div>
 
-                <p class="quantity-help" id="quantityHelp">
+                <p class="quantity-help" id="quantityHelp" aria-live="polite">
                   ${outOfStock
                     ? "This product is currently out of stock."
                     : `You can purchase up to ${stock} item${stock === 1 ? "" : "s"}.`
@@ -1492,50 +1535,42 @@
                 </p>
 
                 <a href="/pages/cart.html" class="view-cart-button">
-                  <i data-lucide="shopping-cart"></i>
+                  <i data-lucide="shopping-cart" aria-hidden="true"></i>
                   View shopping basket
-                  <i data-lucide="arrow-right"></i>
+                  <i data-lucide="arrow-right" aria-hidden="true"></i>
                 </a>
-
               </section>
 
-              <!-- FULFILMENT -->
-
               <div class="fulfilment-card">
-
                 <div class="fulfilment-heading">
-                  <i data-lucide="info"></i>
+                  <i data-lucide="info" aria-hidden="true"></i>
                   Shopping information
                 </div>
 
                 <div class="fulfilment-list">
-
                   <div class="fulfilment-item">
-                    <i data-lucide="truck"></i>
+                    <i data-lucide="truck" aria-hidden="true"></i>
                     Delivery or shop collection available.
                   </div>
 
                   <div class="fulfilment-item">
-                    <i data-lucide="wallet"></i>
+                    <i data-lucide="wallet" aria-hidden="true"></i>
                     M-Pesa, card and cash on delivery options.
                   </div>
 
                   <div class="fulfilment-item">
-                    <i data-lucide="package-check"></i>
+                    <i data-lucide="package-check" aria-hidden="true"></i>
                     Track your purchase using your order number.
                   </div>
-
                 </div>
-
               </div>
-
             </div>
-
           </section>
         `;
 
-        refreshIcons(content);
+        content.setAttribute("aria-busy", "false");
 
+        refreshIcons(content);
         bindPurchaseControls(product);
       }
 
@@ -1553,7 +1588,11 @@
         }
 
         function setQuantity(value) {
-          const quantity = Math.floor(toNumber(value, 1));
+          const parsed = Number(value);
+
+          const quantity = Number.isFinite(parsed)
+            ? Math.floor(parsed)
+            : 1;
 
           selectedQuantity = Math.min(
             stock,
@@ -1566,8 +1605,10 @@
           increase.disabled = selectedQuantity >= stock;
 
           if (help && stock > 0) {
+            const remaining = stock - selectedQuantity;
+
             help.textContent =
-              `${stock - selectedQuantity} item${stock - selectedQuantity === 1 ? "" : "s"} available beyond your selected quantity.`;
+              `${remaining} additional item${remaining === 1 ? "" : "s"} available beyond your selected quantity.`;
           }
         }
 
@@ -1583,11 +1624,14 @@
           setQuantity(input.value);
         });
 
-        input.addEventListener("input", () => {
-          const value = Number(input.value);
+        input.addEventListener("blur", () => {
+          setQuantity(input.value);
+        });
 
-          if (Number.isFinite(value) && value > stock) {
-            input.value = String(stock);
+        input.addEventListener("keydown", event => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            setQuantity(input.value);
           }
         });
 
@@ -1609,11 +1653,12 @@
           return;
         }
 
-        if (!window.Cart || typeof Cart.add !== "function") {
+        if (!window.Cart || typeof window.Cart.add !== "function") {
           showToast(
             "Shopping basket is unavailable. Please refresh the page.",
             "error"
           );
+
           console.error("Cart.add() is not available.");
           return;
         }
@@ -1624,7 +1669,7 @@
 
         button.disabled = true;
         button.innerHTML = `
-          <i data-lucide="loader-circle"></i>
+          <i data-lucide="loader-circle" aria-hidden="true"></i>
           Adding...
         `;
 
@@ -1633,17 +1678,12 @@
         try {
           const price = getProductPrice(product);
 
-          Cart.add({
+          window.Cart.add({
             ...product,
-
             price_kes: price.current,
             original_price_kes: price.original,
-
             sale_active: price.saleActive,
-
-            discount_percent: toNumber(
-              product.discount_percent
-            )
+            discount_percent: toNumber(product.discount_percent)
           }, qty);
 
           updateCartCount();
@@ -1653,7 +1693,7 @@
           );
 
           button.innerHTML = `
-            <i data-lucide="check-circle"></i>
+            <i data-lucide="check-circle" aria-hidden="true"></i>
             Added to basket
           `;
 
@@ -1663,13 +1703,12 @@
             button.disabled = false;
 
             button.innerHTML = `
-              <i data-lucide="shopping-bag"></i>
+              <i data-lucide="shopping-bag" aria-hidden="true"></i>
               Add to basket
             `;
 
             refreshIcons(button);
             addingToCart = false;
-
           }, 1200);
 
         } catch (error) {
@@ -1693,10 +1732,10 @@
         content.innerHTML = `
           <div class="page-state">
             <div class="state-inner">
-
               <i
                 data-lucide="alert-circle"
                 class="state-icon error"
+                aria-hidden="true"
               ></i>
 
               <h2>${escapeHtml(title)}</h2>
@@ -1704,14 +1743,14 @@
               <p>${escapeHtml(message)}</p>
 
               <a href="/" class="state-link">
-                <i data-lucide="arrow-left"></i>
+                <i data-lucide="arrow-left" aria-hidden="true"></i>
                 Return to shop
               </a>
-
             </div>
           </div>
         `;
 
+        content.setAttribute("aria-busy", "false");
         refreshIcons(content);
       }
 
@@ -1726,13 +1765,13 @@
         }
 
         try {
-          if (!window.API || typeof API.product !== "function") {
+          if (!window.API || typeof window.API.product !== "function") {
             throw new Error(
               "The product service is unavailable. Please refresh the page."
             );
           }
 
-          const response = await API.product(slug);
+          const response = await window.API.product(slug);
 
           if (!response || !response.product) {
             throw new Error(
@@ -1741,7 +1780,6 @@
           }
 
           renderProduct(response.product);
-
           updateCartCount();
 
         } catch (error) {
@@ -1761,6 +1799,5 @@
 
     })();
   </script>
-
 </body>
 </html>

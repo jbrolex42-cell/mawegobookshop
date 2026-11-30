@@ -3,10 +3,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <meta name="theme-color" content="#126b45">
-  <meta name="description" content="The page you are looking for could not be found. Return to Mawego Bookshop and continue shopping.">
+  <meta name="description" content="The page you're looking for could not be found. Return to Mawego Bookshop and discover your next great read.">
   <meta name="robots" content="noindex, follow">
 
   <title>404 — Page Not Found | Mawego Bookshop</title>
@@ -19,21 +19,27 @@
 
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <script src="https://unpkg.com/lucide@0.469.0"></script>
+  <script src="https://unpkg.com/lucide@0.469.0" defer></script>
 
   <style>
     :root {
       --error-green: #126b45;
-      --error-dark: #0b4930;
-      --error-light: #eaf5ef;
+      --error-green-dark: #0b4930;
+      --error-green-soft: #eaf5ef;
       --error-gold: #e8b85c;
+
       --error-text: #17251e;
       --error-muted: #718078;
       --error-border: #e6eee9;
-      --error-white: #ffffff;
+      --error-white: #fff;
+
+      --error-radius: 14px;
+      --error-shadow: 0 12px 35px rgba(20, 75, 48, .07);
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
@@ -44,21 +50,26 @@
 
     body {
       min-height: 100vh;
+      min-height: 100svh;
       margin: 0;
       display: flex;
       flex-direction: column;
+
+      color: var(--error-text);
       background:
         radial-gradient(
           circle at 50% 38%,
-          rgba(18, 107, 69, 0.055),
-          transparent 48%
+          rgba(18, 107, 69, .07),
+          transparent 46%
         ),
         #f7faf8;
-      color: var(--error-text);
-      font-family: 'DM Sans', sans-serif;
+
+      font-family: "DM Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
 
     a {
+      color: inherit;
       text-decoration: none;
     }
 
@@ -67,18 +78,29 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    button {
+      font: inherit;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--error-gold);
+      outline-offset: 4px;
+    }
+
     .error-header {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.96);
-      border-bottom: 1px solid var(--error-border);
       position: relative;
-      z-index: 10;
+      z-index: 5;
+      width: 100%;
+      background: rgba(255, 255, 255, .96);
+      border-bottom: 1px solid var(--error-border);
     }
 
     .error-header-inner {
       width: min(1160px, calc(100% - 40px));
       min-height: 76px;
       margin: auto;
+
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -89,21 +111,27 @@
       display: inline-flex;
       align-items: center;
       gap: 11px;
-      color: var(--error-dark);
+
+      color: var(--error-green-dark);
       font-size: 21px;
       font-weight: 800;
-      letter-spacing: -0.8px;
+      letter-spacing: -.8px;
+      white-space: nowrap;
     }
 
     .error-logo-mark {
       width: 42px;
       height: 42px;
+      flex-shrink: 0;
+
       display: grid;
       place-items: center;
+
       color: white;
       background: var(--error-green);
       border-radius: 12px;
-      box-shadow: 0 5px 15px rgba(18, 107, 69, 0.18);
+
+      box-shadow: 0 5px 15px rgba(18, 107, 69, .18);
     }
 
     .error-logo-mark svg {
@@ -111,32 +139,39 @@
       height: 23px;
     }
 
-    .error-logo span:last-child {
+    .error-logo-accent {
       color: var(--error-green);
     }
 
     .error-nav {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
     .error-nav-link {
+      min-height: 42px;
+      padding: 10px 14px;
+
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 15px;
+
       color: #45544b;
       border-radius: 9px;
+
       font-size: 13px;
       font-weight: 700;
-      transition: 0.2s ease;
+
+      transition:
+        color .2s ease,
+        background .2s ease;
     }
 
     .error-nav-link:hover {
-      background: var(--error-light);
       color: var(--error-green);
+      background: var(--error-green-soft);
     }
 
     .error-nav-link svg {
@@ -153,15 +188,18 @@
 
     .error-content {
       width: min(100%, 690px);
+      margin: auto;
       text-align: center;
-      animation: appear 0.65s ease both;
+
+      animation: errorAppear .65s ease both;
     }
 
-    @keyframes appear {
+    @keyframes errorAppear {
       from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(18px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -172,6 +210,7 @@
       width: 210px;
       height: 190px;
       margin: 0 auto 25px;
+
       position: relative;
       display: grid;
       place-items: center;
@@ -181,6 +220,7 @@
       position: absolute;
       width: 175px;
       height: 175px;
+
       border-radius: 50%;
       background: linear-gradient(
         145deg,
@@ -192,15 +232,25 @@
     .error-book {
       position: relative;
       z-index: 2;
+
       width: 115px;
       height: 115px;
+
       display: grid;
       place-items: center;
+
       color: var(--error-green);
       background: white;
       border-radius: 25px;
-      box-shadow: 0 15px 35px rgba(20, 75, 48, 0.12);
+
+      box-shadow: 0 15px 35px rgba(20, 75, 48, .12);
+
       transform: rotate(-8deg);
+      transition: transform .3s ease;
+    }
+
+    .error-content:hover .error-book {
+      transform: rotate(0deg) translateY(-4px);
     }
 
     .error-book svg {
@@ -214,11 +264,14 @@
       z-index: 3;
       right: 1px;
       bottom: 7px;
+
       padding: 8px 14px;
+
       color: white;
       background: var(--error-green);
       border: 4px solid #f7faf8;
       border-radius: 30px;
+
       font-size: 19px;
       font-weight: 800;
       letter-spacing: 1px;
@@ -227,12 +280,16 @@
     .error-label {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 7px;
+
       padding: 7px 13px;
+
       color: var(--error-green);
-      background: var(--error-light);
+      background: var(--error-green-soft);
       border: 1px solid #d9ebdf;
       border-radius: 30px;
+
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 1.2px;
@@ -246,8 +303,10 @@
 
     .error-title {
       margin: 19px 0 12px;
-      color: var(--error-dark);
-      font-family: 'Playfair Display', Georgia, serif;
+
+      color: var(--error-green-dark);
+      font-family: "Playfair Display", Georgia, serif;
+
       font-size: clamp(34px, 6vw, 53px);
       font-weight: 800;
       line-height: 1.15;
@@ -257,6 +316,7 @@
     .error-description {
       max-width: 475px;
       margin: 0 auto;
+
       color: var(--error-muted);
       font-size: 15px;
       line-height: 1.9;
@@ -268,23 +328,34 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
+
       margin-top: 30px;
     }
 
     .error-btn {
       min-height: 48px;
       padding: 0 21px;
+
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 9px;
+
       border: 1px solid transparent;
       border-radius: 10px;
+
       font-family: inherit;
       font-size: 13px;
       font-weight: 800;
-      transition: all 0.2s ease;
+
       cursor: pointer;
+
+      transition:
+        background .2s ease,
+        color .2s ease,
+        border-color .2s ease,
+        transform .2s ease,
+        box-shadow .2s ease;
     }
 
     .error-btn svg {
@@ -295,11 +366,13 @@
     .error-btn-primary {
       color: white;
       background: var(--error-green);
-      box-shadow: 0 7px 16px rgba(18, 107, 69, 0.16);
+      box-shadow: 0 7px 16px rgba(18, 107, 69, .16);
     }
 
     .error-btn-primary:hover {
-      background: var(--error-dark);
+      color: white;
+      background: var(--error-green-dark);
+      box-shadow: 0 10px 22px rgba(18, 107, 69, .22);
       transform: translateY(-2px);
     }
 
@@ -310,32 +383,38 @@
     }
 
     .error-btn-secondary:hover {
-      background: var(--error-light);
+      background: var(--error-green-soft);
       border-color: var(--error-green);
+      transform: translateY(-2px);
     }
 
     .error-help {
       width: min(100%, 510px);
       margin: 48px auto 0;
       padding: 19px 22px;
+
       display: flex;
       align-items: center;
       gap: 14px;
+
       text-align: left;
+
       background: white;
       border: 1px solid var(--error-border);
       border-radius: 13px;
-      box-shadow: 0 5px 20px rgba(25, 60, 40, 0.035);
+      box-shadow: var(--error-shadow);
     }
 
     .error-help-icon {
       width: 42px;
       height: 42px;
       flex-shrink: 0;
+
       display: grid;
       place-items: center;
+
       color: var(--error-green);
-      background: var(--error-light);
+      background: var(--error-green-soft);
       border-radius: 11px;
     }
 
@@ -347,19 +426,31 @@
     .error-help-text strong {
       display: block;
       margin-bottom: 4px;
+
       color: var(--error-text);
       font-size: 13px;
     }
 
     .error-help-text p {
       margin: 0;
+
       color: var(--error-muted);
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.7;
+    }
+
+    .error-help-text a {
+      color: var(--error-green);
+      font-weight: 700;
+    }
+
+    .error-help-text a:hover {
+      text-decoration: underline;
     }
 
     .error-footer {
       padding: 23px 20px;
+
       background: white;
       border-top: 1px solid var(--error-border);
     }
@@ -367,6 +458,7 @@
     .error-footer-inner {
       width: min(1160px, 100%);
       margin: auto;
+
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -376,6 +468,7 @@
 
     .error-footer p {
       margin: 0;
+
       color: var(--error-muted);
       font-size: 12px;
     }
@@ -395,6 +488,8 @@
       color: #66746c;
       font-size: 12px;
       font-weight: 600;
+
+      transition: color .2s ease;
     }
 
     .error-footer-links a:hover {
@@ -408,7 +503,8 @@
       }
 
       .error-logo {
-        font-size: 18px;
+        gap: 8px;
+        font-size: 17px;
       }
 
       .error-logo-mark {
@@ -421,6 +517,7 @@
       }
 
       .error-nav-link {
+        min-height: 40px;
         padding: 9px;
         font-size: 12px;
       }
@@ -434,8 +531,12 @@
       }
 
       .error-illustration {
-        transform: scale(0.9);
+        transform: scale(.9);
         margin-bottom: 15px;
+      }
+
+      .error-title {
+        font-size: clamp(32px, 9vw, 43px);
       }
 
       .error-description {
@@ -444,6 +545,7 @@
 
       .error-actions {
         flex-direction: column;
+        gap: 10px;
       }
 
       .error-btn {
@@ -466,14 +568,28 @@
       }
     }
 
+    @media (max-width: 360px) {
+      .error-logo {
+        font-size: 15px;
+      }
+
+      .error-nav-link {
+        padding: 8px 6px;
+      }
+
+      .error-nav-link span {
+        font-size: 11px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
       *::after {
         scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
+        animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        transition-duration: .01ms !important;
       }
     }
   </style>
@@ -486,33 +602,38 @@
     <div class="error-header-inner">
 
       <a href="/" class="error-logo" aria-label="Mawego Bookshop home">
-        <span class="error-logo-mark">
+        <span class="error-logo-mark" aria-hidden="true">
           <i data-lucide="book-open"></i>
         </span>
-        Mawego <span>Bookshop</span>
+
+        Mawego <span class="error-logo-accent">Bookshop</span>
       </a>
 
       <nav class="error-nav" aria-label="Main navigation">
+
         <a href="/" class="error-nav-link">
-          <i data-lucide="store"></i>
+          <i data-lucide="store" aria-hidden="true"></i>
           <span>Shop</span>
         </a>
 
         <a href="/pages/cart.html" class="error-nav-link">
-          <i data-lucide="shopping-bag"></i>
+          <i data-lucide="shopping-bag" aria-hidden="true"></i>
           <span>Basket</span>
         </a>
+
       </nav>
 
     </div>
   </header>
 
-  <!-- MAIN ERROR CONTENT -->
+  <!-- MAIN CONTENT -->
   <main class="error-main">
 
     <section class="error-content" aria-labelledby="error-heading">
 
+      <!-- ILLUSTRATION -->
       <div class="error-illustration" aria-hidden="true">
+
         <div class="error-circle"></div>
 
         <div class="error-book">
@@ -520,13 +641,16 @@
         </div>
 
         <span class="error-number">404</span>
+
       </div>
 
+      <!-- ERROR LABEL -->
       <div class="error-label">
-        <i data-lucide="alert-circle"></i>
+        <i data-lucide="alert-circle" aria-hidden="true"></i>
         Error 404
       </div>
 
+      <!-- HEADING -->
       <h1 class="error-title" id="error-heading">
         Oops! This page is missing.
       </h1>
@@ -538,45 +662,48 @@
         Don't worry — your next great read is just a click away.
       </p>
 
+      <!-- ACTIONS -->
       <div class="error-actions">
 
         <a href="/" class="error-btn error-btn-primary">
-          <i data-lucide="store"></i>
+          <i data-lucide="store" aria-hidden="true"></i>
           Back to Bookshop
         </a>
 
         <a href="/pages/track.html" class="error-btn error-btn-secondary">
-          <i data-lucide="package-search"></i>
+          <i data-lucide="package-search" aria-hidden="true"></i>
           Track My Order
         </a>
 
         <button
           type="button"
           class="error-btn error-btn-secondary"
-          onclick="window.history.back()"
+          id="goBackButton"
         >
-          <i data-lucide="arrow-left"></i>
+          <i data-lucide="arrow-left" aria-hidden="true"></i>
           Go Back
         </button>
 
       </div>
 
-      <!-- HELP SECTION -->
-      <div class="error-help">
+      <!-- SUPPORT -->
+      <aside class="error-help" aria-label="Customer support">
 
-        <div class="error-help-icon">
+        <div class="error-help-icon" aria-hidden="true">
           <i data-lucide="headset"></i>
         </div>
 
         <div class="error-help-text">
           <strong>Need a little help?</strong>
+
           <p>
-            If you believe this page should exist, please contact
-            Mawego Bookshop support for assistance.
+            If you believe this page should exist, please
+            <a href="/pages/contact.html">contact Mawego Bookshop</a>
+            for assistance.
           </p>
         </div>
 
-      </div>
+      </aside>
 
     </section>
 
@@ -584,6 +711,7 @@
 
   <!-- FOOTER -->
   <footer class="error-footer">
+
     <div class="error-footer-inner">
 
       <p>
@@ -592,30 +720,53 @@
         All rights reserved.
       </p>
 
-      <div class="error-footer-links">
+      <nav class="error-footer-links" aria-label="Footer navigation">
         <a href="/">Home</a>
         <a href="/pages/cart.html">Basket</a>
         <a href="/pages/track.html">Track Order</a>
-      </div>
+        <a href="/pages/contact.html">Contact</a>
+      </nav>
 
     </div>
+
   </footer>
 
   <!-- SCRIPTS -->
   <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    (() => {
+      "use strict";
 
-      if (window.lucide) {
-        lucide.createIcons();
-      }
+      document.addEventListener("DOMContentLoaded", () => {
 
-      const yearElement = document.getElementById('currentYear');
+        // Initialize Lucide icons.
+        if (window.lucide?.createIcons) {
+          window.lucide.createIcons();
+        }
 
-      if (yearElement) {
-        yearElement.textContent = new Date().getFullYear();
-      }
+        // Dynamic copyright year.
+        const yearElement = document.getElementById("currentYear");
 
-    });
+        if (yearElement) {
+          yearElement.textContent = new Date().getFullYear();
+        }
+
+        // Browser back navigation.
+        const goBackButton = document.getElementById("goBackButton");
+
+        if (goBackButton) {
+          goBackButton.addEventListener("click", () => {
+
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              window.location.assign("/");
+            }
+
+          });
+        }
+
+      });
+    })();
   </script>
 
 </body>
