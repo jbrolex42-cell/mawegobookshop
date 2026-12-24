@@ -803,7 +803,6 @@ async function renderOrders(root, params) {
   apply();
 }
 
-/* ---------- Counter checkout and M-Pesa prompt ---------- */
 const kePhone = (v) => {
   const p = String(v || '').replace(/[\s()+-]/g, '');
   if (/^0[17]\d{8}$/.test(p)) return '254' + p.slice(1);
@@ -873,7 +872,7 @@ async function openSaleModal() {
           <div id="ps-cart"></div>
           <div class="pos-total"><span>Total</span><b id="ps-total"></b></div>
           <input id="ps-name" placeholder="Customer name" aria-label="Customer name" value="${esc(d.name)}">
-          <input id="ps-phone" type="tel" placeholder="Phone, e.g. 0712 345678" aria-label="Customer phone" value="${esc(d.phone)}">
+          <input id="ps-phone" type="tel" placeholder="Phone Number" aria-label="Customer phone" value="${esc(d.phone)}">
           <div class="pos-chips"><button data-pay="mpesa">M-Pesa</button><button data-pay="cash">Cash</button></div>
           <div id="ps-cashbox"><input id="ps-cash" type="number" min="0" placeholder="Cash received" aria-label="Cash received"><p id="ps-change"></p></div>
           <p id="ps-msg" aria-live="polite"></p>
@@ -2398,7 +2397,7 @@ function toggleDensity() {
 }
 
 applyTheme(store.get('admin-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-if (store.get('admin-density') === 'compact') document.body.classList.add('compact');
+if (storet('admin-density') === 'compact') document.body.classList.add('compact');
 
 $('#theme-btn').onclick = toggleTheme;
 $('#density-btn').onclick = toggleDensity;
