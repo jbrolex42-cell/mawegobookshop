@@ -137,6 +137,23 @@ tr:last-child td{border-bottom:0}tbody tr.click{cursor:pointer}tbody tr:hover{ba
 .search-trigger{min-width:0;flex:1}.search-trigger span,.search-trigger kbd{display:none}
 .content{padding:1rem}.form-row{grid-template-columns:1fr}}
 @media print{.sidebar,.topbar,.actions,.toolbar,.quick,.chips,.bulkbar,#toasts{display:none!important}.shell{display:block}.card,.table-wrap{box-shadow:none}}
+.modal.pos-modal{max-width:1080px}
+.pos{display:grid;grid-template-columns:1.7fr 1fr;gap:1.2rem}
+.pos aside{display:flex;flex-direction:column;gap:.6rem;border-left:1px solid #8883;padding-left:1.2rem}
+.pos input{width:100%}
+.pos-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.pos-chips button{border:1px solid #8885;background:none;color:inherit;border-radius:99px;padding:.3rem .9rem;cursor:pointer}
+.pos-chips button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.6rem;max-height:55vh;overflow:auto}
+.pos-card{display:flex;flex-direction:column;gap:.25rem;text-align:left;border:1px solid #8884;border-radius:12px;padding:.6rem;background:none;color:inherit;cursor:pointer}
+.pos-card:hover{border-color:#2563eb}
+.pos-card:disabled{opacity:.45;cursor:default}
+.pos-card img{width:100%;height:80px;object-fit:cover;border-radius:8px}
+.pos-line{display:flex;align-items:center;gap:.5rem;padding:.3rem 0}
+.pos-line span{flex:1}.pos-line small{display:block;opacity:.7}
+.pos-line button{width:32px;height:32px;border-radius:8px;border:1px solid #8885;background:none;color:inherit;cursor:pointer}
+.pos-total{display:flex;justify-content:space-between;font-size:1.4rem;border-top:1px solid #8883;padding-top:.6rem}
+@media(max-width:760px){.pos{grid-template-columns:1fr}.pos aside{border:0;padding:0}}
 </style>
 </head>
 <body>
@@ -833,51 +850,112 @@ async function openPromptModal(id) {
   });
 }
 
+// The cart survives closing the window, until the sale is completed or the page reloads.
+let saleDraft = { lines: new Map(), name: '', phone: '', pay: 'mpesa' };
+
 async function openSaleModal() {
   await guarded(async () => {
-    const products = arr(await API.adminProducts({ limit: 1000 }), 'products');
-    const lines = new Map();
+    const products = arr(await API.adminProducts({ limit: 1000 }), 'products').filter((p) => p.is_active !== false);
+    const d = saleDraft, byId = new Map(products.map((p) => [String(p.id), p]));
+    [...d.lines.keys()].forEach((id) => { if (!byId.has(id)) d.lines.delete(id); });
+    let cat = '';
+    const total = () => [...d.lines].reduce((t, [id, q]) => t + num(byId.get(id).price_kes) * q, 0);
     openModal(`
-      <h2>New sale</h2>
-      <div class="form-group"><label for="ns-name">Customer name</label><input id="ns-name"></div>
-      <div class="form-group"><label for="ns-phone">Phone number</label><input id="ns-phone" type="tel"></div>
-      <div class="form-group"><label for="ns-product">Add product</label><select id="ns-product"><option value="">Choose a product</option>${products.map((p, i) => `<option value="${i}">${esc(p.name)} (${kes(p.price_kes)})</option>`).join('')}</select></div>
-      <div id="ns-lines"></div>
-      <p id="ns-msg" aria-live="polite"></p>
-      <div class="modal-actions"><button class="btn" id="ns-close">Cancel</button><button class="btn btn-primary" id="ns-save">Create order</button></div>`);
-    const draw = () => {
-      $('#ns-lines').innerHTML = [...lines].map(([i, q]) => `<p>${esc(products[i].name)} × <input type="number" min="0" data-i="${i}" value="${q}" style="width:5rem"></p>`).join('');
-      $$('#ns-lines input').forEach((el) => { el.onchange = () => {
-        const q = Math.floor(num(el.value));
-        if (q > 0) lines.set(el.dataset.i, q); else lines.delete(el.dataset.i);
-        draw();
-      }; });
-    };
-    $('#ns-product').onchange = (e) => {
-      const i = e.target.value;
-      if (i !== '') lines.set(i, (lines.get(i) || 0) + 1);
-      e.target.value = '';
+      <div class="pos">
+        <section>
+          <h2>New sale</h2>
+          <input id="ps-q" type="search" placeholder="Search name or SKU, or scan a barcode" aria-label="Search products">
+          <div class="pos-chips" id="ps-cats"></div>
+          <div class="pos-grid" id="ps-grid"></div>
+        </section>
+        <aside>
+          <h3>Cart</h3>
+          <div id="ps-cart"></div>
+          <div class="pos-total"><span>Total</span><b id="ps-total"></b></div>
+          <input id="ps-name" placeholder="Customer name" aria-label="Customer name" value="${esc(d.name)}">
+          <input id="ps-phone" type="tel" placeholder="Phone, e.g. 0712 345678" aria-label="Customer phone" value="${esc(d.phone)}">
+          <div class="pos-chips"><button data-pay="mpesa">M-Pesa</button><button data-pay="cash">Cash</button></div>
+          <div id="ps-cashbox"><input id="ps-cash" type="number" min="0" placeholder="Cash received" aria-label="Cash received"><p id="ps-change"></p></div>
+          <p id="ps-msg" aria-live="polite"></p>
+          <button class="btn btn-primary" id="ps-go"></button>
+          <div class="modal-actions"><button class="btn" id="ps-clear">Clear</button><button class="btn" id="ps-close">Close</button></div>
+        </aside>
+      </div>`, 'pos-modal');
+    const q = $('#ps-q'), msg = $('#ps-msg');
+    const add = (id, step = 1) => {
+      const next = (d.lines.get(id) || 0) + step;
+      if (next > num(byId.get(id).stock_qty)) { msg.textContent = 'No more stock for that item.'; return; }
+      if (next > 0) d.lines.set(id, next); else d.lines.delete(id);
+      msg.textContent = '';
       draw();
     };
-    $('#ns-close').onclick = closeModal;
-    $('#ns-save').onclick = async () => {
-      const name = $('#ns-name').value.trim(), phone = kePhone($('#ns-phone').value);
-      if (name.length < 2 || !phone || !lines.size) { $('#ns-msg').textContent = 'Add a name, a valid phone number and at least one product.'; return; }
-      $('#ns-save').disabled = true;
+    const change = () => {
+      const given = num($('#ps-cash').value), diff = given - total();
+      $('#ps-change').textContent = !given ? '' : diff < 0 ? `Short by ${kes(-diff)}` : `Change: ${kes(diff)}`;
+    };
+    const draw = () => {
+      const cats = [...new Set(products.map((p) => p.category_name).filter(Boolean))];
+      $('#ps-cats').innerHTML = ['', ...cats].map((c) => `<button data-cat="${esc(c)}" class="${c === cat ? 'on' : ''}">${esc(c || 'All')}</button>`).join('');
+      const list = products.filter((p) => matches(p, q.value) && (!cat || p.category_name === cat));
+      $('#ps-grid').innerHTML = list.slice(0, 60).map((p) => `<button class="pos-card" data-add="${esc(p.id)}" ${num(p.stock_qty) <= 0 ? 'disabled' : ''}>
+        ${p.image_url ? `<img loading="lazy" src="${esc(p.image_url)}" alt="">` : ''}
+        <span>${esc(p.name)}</span><b>${kes(p.price_kes)}</b><small>${num(p.stock_qty) <= 0 ? 'Out of stock' : esc(p.stock_qty) + ' in stock'}</small></button>`).join('') || '<p class="muted">No products found.</p>';
+      $('#ps-cart').innerHTML = [...d.lines].map(([id, n]) => `<div class="pos-line"><span>${esc(byId.get(id).name)}<small>${kes(num(byId.get(id).price_kes) * n)}</small></span>
+        <button data-step="-1" data-id="${esc(id)}" aria-label="One less">−</button><b>${n}</b><button data-step="1" data-id="${esc(id)}" aria-label="One more">+</button></div>`).join('') || '<p class="muted">Tap a product to add it.</p>';
+      $('#ps-total').textContent = kes(total());
+      $$('[data-pay]').forEach((b) => b.classList.toggle('on', b.dataset.pay === d.pay));
+      $('#ps-cashbox').hidden = d.pay !== 'cash';
+      $('#ps-go').textContent = d.pay === 'cash' ? 'Complete cash sale' : 'Continue to M-Pesa';
+      change();
+    };
+    $('.pos').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.add) add(b.dataset.add);
+      else if (b.dataset.step) add(b.dataset.id, Number(b.dataset.step));
+      else if (b.dataset.cat !== undefined) { cat = b.dataset.cat; draw(); }
+      else if (b.dataset.pay) { d.pay = b.dataset.pay; draw(); }
+    };
+    q.oninput = draw;
+    q.onkeydown = (e) => {
+      if (e.key !== 'Enter') return;
+      const code = q.value.trim().toLowerCase();
+      const hit = products.find((p) => [p.barcode, p.sku].some((v) => String(v || '').toLowerCase() === code));
+      if (code && hit) { q.value = ''; add(String(hit.id)); }
+    };
+    $('#ps-name').oninput = (e) => { d.name = e.target.value; };
+    $('#ps-phone').oninput = (e) => { d.phone = e.target.value; };
+    $('#ps-cash').oninput = change;
+    $('#ps-close').onclick = () => { closeModal(); route(); };
+    $('#ps-clear').onclick = () => { saleDraft = { lines: new Map(), name: '', phone: '', pay: 'mpesa' }; closeModal(); openSaleModal(); };
+    $('#ps-go').onclick = async () => {
+      const name = d.name.trim(), phone = kePhone(d.phone), cash = d.pay === 'cash';
+      if (name.length < 2 || !phone || !d.lines.size) { msg.textContent = 'Add products, a customer name and a valid phone number.'; return; }
+      if (cash && num($('#ps-cash').value) < total()) { msg.textContent = 'Enter the cash received (at least the total).'; return; }
+      $('#ps-go').disabled = true;
+      let order;
       try {
-        const { order } = await API.createOrder({
-          customer_name: name, customer_phone: phone,
-          fulfilment_type: 'collection', payment_method: 'mpesa', points_redeemed: 0,
-          items: [...lines].map(([i, quantity]) => ({ product_id: products[i].id, quantity }))
-        });
-        await openPromptModal(order.id);
+        ({ order } = await API.createOrder({
+          customer_name: name, customer_phone: phone, fulfilment_type: 'collection',
+          payment_method: cash ? 'cash_on_delivery' : 'mpesa', points_redeemed: 0,
+          items: [...d.lines].map(([id, quantity]) => ({ product_id: byId.get(id).id, quantity }))
+        }));
+        const due = $('#ps-change').textContent;
+        saleDraft = { lines: new Map(), name: '', phone: '', pay: 'mpesa' };
+        if (!cash) return await openPromptModal(order.id);
+        await API.adminMarkPaid(order.id);
+        closeModal(); toast(`Sale ${order.order_number} paid. ${due}`); route();
       } catch (err) {
-        $('#ns-msg').textContent = err.message || 'The order could not be created.';
-        $('#ns-save').disabled = false;
+        if (order) { closeModal(); toast(`Order ${order.order_number} was created but not completed. Finish it from Orders.`, 'error'); route(); return; }
+        msg.textContent = err.message || 'The sale could not be saved.';
+        $('#ps-go').disabled = false;
       }
     };
+    draw();
   });
 }
+
+document.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); openSaleModal(); } });
 
 async function openOrderModal(id) {
   await guarded(async () => {
