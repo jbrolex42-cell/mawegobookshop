@@ -1565,55 +1565,90 @@
     }
 
     async function sendMpesaPrompt() {
-      const button = $("stk-btn");
-      const phoneInput = $("stk-phone");
-      const phone = normalizeKenyanPhone(phoneInput.value);
+  const button = $("stk-btn");
+  const phoneInput = $("stk-phone");
 
-      if (!phone) {
-        showPaymentStatus(
-          "Please enter a valid Kenyan mobile phone number.",
-          "warning"
-        );
-        phoneInput.focus();
-        return;
-      }
+  if (!button || !phoneInput) return;
 
-      if (!activeOrder?.id) {
-        showPaymentStatus(
-          "Order information is unavailable. Please contact the shop.",
-          "warning"
-        );
-        return;
-      }
+  if (button.disabled) return;
 
-      button.disabled = true;
-      button.textContent = "Sending prompt...";
+  const phone = normalizeKenyanPhone(phoneInput.value);
 
-      try {
-        const response = await API.mpesaStk(activeOrder.id, phone);
+  if (!phone) {
+    showPaymentStatus(
+      "Please enter a valid Kenyan mobile phone number.",
+      "warning"
+    );
 
-        activeOrder.customer_phone = phone;
+    phoneInput.focus();
+    return;
+  }
 
-        showPaymentStatus(
-          response.message || "M-Pesa prompt requested. Check your phone."
-        );
+  if (!activeOrder?.id) {
+    showPaymentStatus(
+      "Order information is unavailable. Please contact the shop.",
+      "warning"
+    );
 
-        startPaymentPolling(activeOrder);
+    return;
+  }
 
-      } catch (error) {
-        showPaymentStatus(
-          error.message || "Unable to send the M-Pesa prompt.",
-          "warning"
-        );
+  if (typeof API.kcbStk !== "function") {
+    showPaymentStatus(
+      "KCB M-Pesa is not configured correctly. Please contact the shop.",
+      "warning"
+    );
 
-      } finally {
+    return;
+  }
 
-        if (!redirectTimer) {
-          button.disabled = false;
-          button.textContent = "Send M-Pesa prompt";
-        }
-      }
+  button.disabled = true;
+  button.textContent = "Sending KCB payment prompt...";
+
+  try {
+    const response = await API.kcbStk(
+      activeOrder.id,
+      phone
+    );
+
+    if (
+      response?.success === false ||
+      response?.data?.status === "failed"
+    ) {
+      throw new Error(
+        response.message ||
+        "KCB could not initiate the M-Pesa payment."
+      );
     }
+
+    activeOrder.customer_phone = phone;
+
+    showPaymentStatus(
+      response?.message ||
+      "KCB payment request submitted. Check your phone and enter your M-Pesa PIN."
+    );
+
+    startPaymentPolling(activeOrder);
+
+  } catch (error) {
+    console.error(
+      "[KCB PAYMENT] STK request failed:",
+      error
+    );
+
+    showPaymentStatus(
+      error.message ||
+      "Unable to initiate KCB M-Pesa payment. Please try again.",
+      "warning"
+    );
+
+  } finally {
+    if (button.isConnected && !redirectTimer) {
+      button.disabled = false;
+      button.textContent = "Send M-Pesa prompt";
+    }
+  }
+}
 
     async function initiateCardPayment() {
       const button = $("card-btn");
@@ -1671,7 +1706,7 @@
       if (order.payment_method === "mpesa") {
         actions.innerHTML = `
           <div class="payment-area">
-            <h3>M-Pesa payment</h3>
+            <h3>KCB M-Pesa payment</h3>
 
             <p>
               Enter the phone number that should receive

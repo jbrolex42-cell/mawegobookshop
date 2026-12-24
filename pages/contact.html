@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -959,7 +958,6 @@
       const $ = (selector) =>
         document.querySelector(selector);
 
-      // Initialize Lucide icons.
       function refreshIcons() {
         if (
           window.lucide &&
@@ -969,14 +967,12 @@
         }
       }
 
-      // Dynamic copyright year.
       const yearElement = $("#current-year");
 
       if (yearElement) {
         yearElement.textContent = new Date().getFullYear();
       }
 
-      // Safely render plain text.
       function setText(element, value, fallback) {
         if (!element) return;
 
@@ -985,7 +981,6 @@
         element.textContent = text || fallback;
       }
 
-      // Validate telephone numbers before creating links.
       function normalizePhone(value) {
         return String(value || "").trim();
       }
@@ -1026,7 +1021,6 @@
         element.appendChild(link);
       }
 
-      // Load shop details using the existing API method.
       async function loadShopInformation() {
 
         const addressElement = $("#shop-address");
@@ -1072,7 +1066,6 @@
         }
       }
 
-      // Start page functionality.
       refreshIcons();
       loadShopInformation();
 

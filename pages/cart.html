@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -725,7 +724,6 @@
           return sum + price * quantity;
         }, 0);
 
-        // Preserve the existing Cart.subtotal() integration.
         if (typeof window.Cart.subtotal === 'function') {
           const serviceSubtotal = number(window.Cart.subtotal(), NaN);
 
@@ -1231,7 +1229,6 @@
         );
       });
 
-      // Keep the basket display synchronized if another tab changes it.
       window.addEventListener('storage', event => {
         if (event.key === 'mb_cart') {
           render();

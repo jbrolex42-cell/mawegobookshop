@@ -1,4 +1,3 @@
-
 'use strict';
 
 const API = {
@@ -433,7 +432,6 @@ const API = {
 
           const latestToken = this.getToken();
 
-          // Another tab may have refreshed the token.
           if (latestToken && latestToken !== token) {
             return this.request(path, {
               ...options,
@@ -441,7 +439,6 @@ const API = {
             });
           }
 
-          // Do not destroy a session on temporary server/network failure.
           if (![401, 403].includes(refreshError.status)) {
             throw refreshError;
           }
@@ -684,6 +681,35 @@ const API = {
       phone
     });
   },
+  
+  kcbStk(orderId, phoneNumber, amount) {
+  const id = String(orderId || '').trim();
+  const phone = String(phoneNumber || '').trim();
+
+  if (!id) {
+    return Promise.reject(
+      this.createError('Order ID is required for KCB payment.')
+    );
+  }
+
+  if (!phone) {
+    return Promise.reject(
+      this.createError('M-Pesa phone number is required.')
+    );
+  }
+
+  return this.post(
+    '/payments/kcb/stk-push',
+    {
+      orderId: id,
+      phoneNumber: phone,
+      amount
+    },
+    {
+      timeoutMs: 45000
+    }
+  );
+ },
 
   cardInitiate(orderId) {
     return this.post('/payments/card/initiate', {

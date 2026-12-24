@@ -701,6 +701,11 @@ async function renderOrders(root, params) {
     </div>
     <div id="o-bulk"></div>
     <div class="table-wrap" id="o-table"></div>`;
+  const sale = document.createElement('button');
+  sale.className = 'btn btn-primary';
+  sale.innerHTML = '<i data-lucide="shopping-cart"></i> New sale';
+  sale.onclick = openSaleModal;
+  root.prepend(sale);
   $('#o-period', root).value = params.period || '';
 
   const cols = [
@@ -781,6 +786,99 @@ async function renderOrders(root, params) {
   apply();
 }
 
+/* ---------- Counter checkout and M-Pesa prompt ---------- */
+const kePhone = (v) => {
+  const p = String(v || '').replace(/[\s()+-]/g, '');
+  if (/^0[17]\d{8}$/.test(p)) return '254' + p.slice(1);
+  return /^254[17]\d{8}$/.test(p) ? p : null;
+};
+
+async function openPromptModal(id) {
+  await guarded(async () => {
+    const { order } = await API.adminOrder(id);
+    if (order.payment_status === 'paid' || order.order_status === 'cancelled') return toast('This order cannot be charged', 'error');
+    const total = num(order.total_kes);
+    openModal(`
+      <h2>M-Pesa prompt for ${esc(order.order_number)}</h2>
+      <p>${esc(order.customer_name)}. Order total: <b>${kes(total)}</b></p>
+      <div class="form-group"><label for="pm-phone">M-Pesa phone number</label><input id="pm-phone" type="tel" value="${esc(order.customer_phone)}"></div>
+      <div class="form-group"><label for="pm-amount">Amount to request (KES)</label><input id="pm-amount" type="number" min="1" step="1" value="${Math.ceil(total)}"></div>
+      <p id="pm-msg" aria-live="polite"></p>
+      <div class="modal-actions"><button class="btn" id="pm-close">Close</button><button class="btn btn-primary" id="pm-send">Send prompt</button></div>`);
+    const msg = $('#pm-msg'), send = $('#pm-send');
+    $('#pm-close').onclick = () => { closeModal(); route(); };
+    send.onclick = async () => {
+      const phone = kePhone($('#pm-phone').value);
+      const amount = Number($('#pm-amount').value);
+      if (!phone) { msg.textContent = 'Enter a valid Kenyan mobile number.'; return; }
+      if (!Number.isInteger(amount) || amount < 1) { msg.textContent = 'Enter a whole amount of at least KES 1.'; return; }
+      send.disabled = true;
+      msg.textContent = 'Sending…';
+      try {
+        const r = await API.kcbStk(order.id, phone, amount);
+        if (r?.success === false || r?.data?.status === 'failed') throw new Error(r.message || 'The prompt could not be sent.');
+        msg.textContent = 'Prompt sent. Ask the customer to enter their M-Pesa PIN.';
+        for (let i = 0; i < 24 && msg.isConnected; i++) {
+          await new Promise((done) => setTimeout(done, 5000));
+          const now = (await API.adminOrder(order.id).catch(() => null))?.order;
+          if (now?.payment_status === 'paid') { msg.textContent = 'Payment confirmed.'; return; }
+          if (now?.payment_status === 'failed') break;
+        }
+        msg.textContent = 'Payment not confirmed. Check the order before sending again.';
+      } catch (err) {
+        msg.textContent = err.message || 'The prompt could not be sent.';
+      }
+      send.disabled = false;
+    };
+  });
+}
+
+async function openSaleModal() {
+  await guarded(async () => {
+    const products = arr(await API.adminProducts({ limit: 1000 }), 'products');
+    const lines = new Map();
+    openModal(`
+      <h2>New sale</h2>
+      <div class="form-group"><label for="ns-name">Customer name</label><input id="ns-name"></div>
+      <div class="form-group"><label for="ns-phone">Phone number</label><input id="ns-phone" type="tel"></div>
+      <div class="form-group"><label for="ns-product">Add product</label><select id="ns-product"><option value="">Choose a product</option>${products.map((p, i) => `<option value="${i}">${esc(p.name)} (${kes(p.price_kes)})</option>`).join('')}</select></div>
+      <div id="ns-lines"></div>
+      <p id="ns-msg" aria-live="polite"></p>
+      <div class="modal-actions"><button class="btn" id="ns-close">Cancel</button><button class="btn btn-primary" id="ns-save">Create order</button></div>`);
+    const draw = () => {
+      $('#ns-lines').innerHTML = [...lines].map(([i, q]) => `<p>${esc(products[i].name)} × <input type="number" min="0" data-i="${i}" value="${q}" style="width:5rem"></p>`).join('');
+      $$('#ns-lines input').forEach((el) => { el.onchange = () => {
+        const q = Math.floor(num(el.value));
+        if (q > 0) lines.set(el.dataset.i, q); else lines.delete(el.dataset.i);
+        draw();
+      }; });
+    };
+    $('#ns-product').onchange = (e) => {
+      const i = e.target.value;
+      if (i !== '') lines.set(i, (lines.get(i) || 0) + 1);
+      e.target.value = '';
+      draw();
+    };
+    $('#ns-close').onclick = closeModal;
+    $('#ns-save').onclick = async () => {
+      const name = $('#ns-name').value.trim(), phone = kePhone($('#ns-phone').value);
+      if (name.length < 2 || !phone || !lines.size) { $('#ns-msg').textContent = 'Add a name, a valid phone number and at least one product.'; return; }
+      $('#ns-save').disabled = true;
+      try {
+        const { order } = await API.createOrder({
+          customer_name: name, customer_phone: phone,
+          fulfilment_type: 'collection', payment_method: 'mpesa', points_redeemed: 0,
+          items: [...lines].map(([i, quantity]) => ({ product_id: products[i].id, quantity }))
+        });
+        await openPromptModal(order.id);
+      } catch (err) {
+        $('#ns-msg').textContent = err.message || 'The order could not be created.';
+        $('#ns-save').disabled = false;
+      }
+    };
+  });
+}
+
 async function openOrderModal(id) {
   await guarded(async () => {
     const { order } = await API.adminOrder(id);
@@ -809,6 +907,7 @@ async function openOrderModal(id) {
       <div class="modal-actions">
         <button class="btn" id="m-wa"><i data-lucide="message-circle"></i> WhatsApp</button>
         ${order.payment_status !== 'paid' ? '<button class="btn btn-soft" id="m-paid"><i data-lucide="banknote"></i> Mark paid</button>' : ''}
+        ${order.payment_status !== 'paid' && order.order_status !== 'cancelled' ? '<button class="btn btn-soft" id="m-stk"><i data-lucide="smartphone"></i> M-Pesa prompt</button>' : ''}
         <button class="btn" id="m-print"><i data-lucide="printer"></i> Print</button>
         <a class="btn" href="/pages/receipt.html?id=${order.id}" target="_blank"><i data-lucide="receipt"></i> Receipt</a>
         <button class="btn btn-primary" id="m-save"><i data-lucide="save"></i> Save</button>
@@ -827,6 +926,8 @@ async function openOrderModal(id) {
       const text = `Hello ${order.customer_name}, your Mawego Bookshop order ${order.order_number} is now ${label(order.order_status)}.`;
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
     };
+    const stk = $('#m-stk');
+    if (stk) stk.onclick = () => openPromptModal(id);
     const paid = $('#m-paid');
     if (paid) paid.onclick = () => guarded(async () => { await API.adminMarkPaid(id); closeModal(); toast('Order marked as paid'); route(); });
   });
